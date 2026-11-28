@@ -1,0 +1,28 @@
+flowchart LR
+  subgraph Presentation["Presentation Layer (React + TypeScript)"]
+    App["App.tsx"] --> Island["IslandContainer (380x64, r=32)"]
+    Island --> Compact["CompactView"]
+    Compact --> Indicator["ActivityIndicator (Simulated)"]
+  end
+
+  subgraph Application["Application Layer"]
+    Store["useIslandStore (Zustand)"] --> Island
+    WinClient["windowService.ts"] <--> Store
+    EventClient["islandEvents.ts"] --> Store
+  end
+
+  subgraph IPC["Tauri 2 IPC"]
+    Cmds["Typed Commands\nshow / hide / toggle / recenter / status"]
+    Events["Typed Events\nisland://visibility-changed"]
+  end
+
+  subgraph Native["Native Layer (Rust / Windows 11)"]
+    CmdMod["commands/window.rs"] --> WinMgr["services/window_manager.rs"]
+    Tray["services/tray.rs"] --> WinMgr
+    SingleInst["tauri-plugin-single-instance"] --> WinMgr
+    WinMgr --> Pos["services/positioning.rs"]
+    WinMgr --> State["state/island_state.rs"]
+  end
+
+  WinClient --> Cmds --> CmdMod
+  WinMgr --> Events --> EventClient

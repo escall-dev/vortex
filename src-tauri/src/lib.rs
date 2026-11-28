@@ -1,0 +1,50 @@
+pub mod commands;
+pub mod services;
+pub mod state;
+
+use tauri::{Manager, WindowEvent};
+
+use crate::services::{tray, window_manager};
+use crate::state::IslandState;
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            let _ = window_manager::open_and_focus(app);
+        }))
+        .manage(IslandState::default())
+        .invoke_handler(tauri::generate_handler![
+            commands::window::show_island,
+            commands::window::hide_island,
+            commands::window::toggle_island,
+            commands::window::get_island_visibility,
+            commands::window::recenter_island,
+            commands::window::get_island_status,
+        ])
+        .setup(|app| {
+            let handle = app.handle().clone();
+
+            tray::init_tray(&handle)?;
+
+            if let Some(island_window) = app.get_webview_window(window_manager::ISLAND_WINDOW_LABEL) {
+                let event_handle = handle.clone();
+                island_window.on_window_event(move |event| match event {
+                    WindowEvent::CloseRequested { api, .. } => {
+                        // Keep the app alive in the system tray instead of terminating on close.
+                        api.prevent_close();
+                        let _ = window_manager::hide(&event_handle);
+                    }
+                    WindowEvent::ScaleFactorChanged { .. } => {
+                        let _ = window_manager::recenter(&event_handle);
+                    }
+                    _ => {}
+                });
+            }
+
+            window_manager::show(&handle).map_err(std::io::Error::other)?;
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running VORTEX Dynamic Island");
+}

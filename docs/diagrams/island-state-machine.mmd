@@ -1,0 +1,11 @@
+stateDiagram-v2
+  [*] --> HIDDEN : App initialized
+  HIDDEN --> APPEARING : Trigger / Show Island
+  APPEARING --> COMPACT : Entrance complete
+  COMPACT --> EXPANDED : User expand (Phase 02)
+  EXPANDED --> COMPACT : Collapse (Phase 02)
+  COMPACT --> PINNED : Pin toggle (Phase 02)
+  EXPANDED --> PINNED : Pin toggle (Phase 02)
+  PINNED --> COMPACT : Unpin (Phase 02)
+  COMPACT --> DISMISSING : Auto-dismiss / Hide Island
+  DISMISSING --> HIDDEN : Exit complete

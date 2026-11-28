@@ -1,0 +1,20 @@
+flowchart TB
+  subgraph Allowed["Frontend (WebView2 / React)"]
+    UI["React Components"]
+    Services["src/services/native/*"]
+  end
+
+  subgraph Forbidden["Boundary Rule: Never Cross Directly"]
+    WinAPI["Windows 11 APIs / Win32 / Tray / Monitor Metrics"]
+  end
+
+  subgraph Rust["Backend (Rust / Tauri 2)"]
+    Commands["src-tauri/src/commands/*"]
+    NativeServices["src-tauri/src/services/*"]
+  end
+
+  UI --> Services
+  Services -- "Tauri IPC (invoke / listen)" --> Commands
+  Commands --> NativeServices
+  NativeServices --> WinAPI
+  UI -. "Prohibited" .-x WinAPI
