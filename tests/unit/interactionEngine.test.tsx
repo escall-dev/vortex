@@ -16,12 +16,12 @@ describe("Island Interaction Engine & UI Integration", () => {
     interactionEngine.dispose();
   });
 
-  it("expands on compact click, resizes native window, and collapses on Escape", async () => {
+  it("expands on compact click, resizes native window to active view height, and collapses on Escape", async () => {
     const resizeSpy = vi.spyOn(windowService, "resizeIsland").mockResolvedValue({
       visible: true,
       always_on_top: true,
       width: 440,
-      height: 176,
+      height: 190,
       top_offset: 12,
     });
 
@@ -35,8 +35,8 @@ describe("Island Interaction Engine & UI Integration", () => {
     await waitFor(() => {
       expect(useIslandStore.getState().currentState).toBe("EXPANDED");
     });
-    expect(resizeSpy).toHaveBeenCalledWith(440, 176);
-    expect(screen.getByText("Interaction Engine Ready")).toBeInTheDocument();
+    expect(resizeSpy).toHaveBeenCalledWith(440, 190);
+    expect(screen.getByText("Midnight Telemetry")).toBeInTheDocument();
 
     resizeSpy.mockResolvedValueOnce({
       visible: true,
@@ -57,13 +57,19 @@ describe("Island Interaction Engine & UI Integration", () => {
   it("supports pin/unpin interaction and simulated event presentation/dismissal", async () => {
     render(<App />);
 
-    // Expand
+    // Expand (opens on default Media view)
     fireEvent.click(screen.getByRole("button", { name: "Expand VORTEX Dynamic Island" }));
     await waitFor(() => {
       expect(useIslandStore.getState().currentState).toBe("EXPANDED");
     });
 
-    // Dispatch simulated HIGH event from ExpandedView button
+    // Switch to Notifications view via vertical dot indicator
+    fireEvent.click(screen.getByRole("tab", { name: "Switch to Notifications" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "HIGH" })).toBeInTheDocument();
+    });
+
+    // Dispatch simulated HIGH event from Notifications view
     fireEvent.click(screen.getByRole("button", { name: "HIGH" }));
     await waitFor(() => {
       expect(screen.getByText("Simulated Priority Update")).toBeInTheDocument();
@@ -101,7 +107,6 @@ describe("Island Interaction Engine & UI Integration", () => {
       await interactionEngine.showIsland("user_show", "COMPACT");
     });
 
-    // With reduced motion, APPEARING completes immediately into COMPACT
     expect(useIslandStore.getState().currentState).toBe("COMPACT");
 
     await act(async () => {
@@ -115,17 +120,14 @@ describe("Island Interaction Engine & UI Integration", () => {
     interactionEngine.resetForTest("HIDDEN");
     interactionEngine.setReducedMotionOverride(true);
 
-    // Native visibility sync brings HIDDEN -> COMPACT
     interactionEngine.syncFromNativeVisibility(true, true);
     expect(useIslandStore.getState().currentState).toBe("COMPACT");
     expect(useIslandStore.getState().visible).toBe(true);
 
-    // Native visibility sync brings COMPACT -> HIDDEN
     interactionEngine.syncFromNativeVisibility(false, true);
     expect(useIslandStore.getState().currentState).toBe("HIDDEN");
     expect(useIslandStore.getState().visible).toBe(false);
 
-    // Native show failure rolls back cleanly without leaving inconsistent frontend state
     vi.spyOn(windowService, "showIsland").mockRejectedValueOnce(
       new Error("native show failed"),
     );

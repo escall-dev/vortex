@@ -1,15 +1,16 @@
 import { windowService } from "../../../services/native/windowService";
 import { useEventStore } from "../../../stores/useEventStore";
+import { useExpandedViewStore } from "../../../stores/useExpandedViewStore";
 import {
   selectEffectiveReducedMotion,
   useInteractionStore,
 } from "../../../stores/useInteractionStore";
 import {
   COMPACT_DIMENSIONS,
-  EXPANDED_DIMENSIONS,
   useIslandStore,
   type IslandDimensions,
 } from "../../../stores/useIslandStore";
+import { useWidgetsStore } from "../../../stores/useWidgetsStore";
 import { ANIMATION_TIMINGS } from "../animations/animationConfig";
 import {
   applyHidePolicyToCoordinator,
@@ -18,6 +19,13 @@ import {
   promoteNextQueuedEvent,
 } from "../events/eventCoordinator";
 import type { EventHidePolicy, IslandEventInput } from "../events/eventTypes";
+import {
+  EXPANDED_VIEWS,
+  getDimensionsForView,
+  getNextExpandedViewId,
+  getPrevExpandedViewId,
+  type ExpandedViewId,
+} from "../views/viewRegistry";
 import {
   createInitialMachineSnapshot,
   isVisibleState,
@@ -40,8 +48,13 @@ function currentSnapshot(): StateMachineSnapshot {
   };
 }
 
+function activeExpandedDimensions(): IslandDimensions {
+  const activeViewId = useExpandedViewStore.getState().activeViewId;
+  return getDimensionsForView(activeViewId);
+}
+
 function dimensionsForState(state: IslandPresentationState): IslandDimensions {
-  return state === "EXPANDED" ? EXPANDED_DIMENSIONS : COMPACT_DIMENSIONS;
+  return state === "EXPANDED" ? activeExpandedDimensions() : COMPACT_DIMENSIONS;
 }
 
 class IslandInteractionEngine {
@@ -131,10 +144,24 @@ class IslandInteractionEngine {
   async initialize(): Promise<void> {
     try {
       const status = await windowService.getIslandStatus();
-      useIslandStore.getState()._setNativeStatus(status);
-      const initialState: IslandPresentationState = status.visible ? "COMPACT" : "HIDDEN";
-      const snap = createInitialMachineSnapshot(initialState);
-      useIslandStore.getState()._applySnapshot(snap, status.visible);
+      const current = useIslandStore.getState().currentState;
+      const preserveVisible = status.visible && current !== "HIDDEN" && current !== "DISMISSING";
+      const nextState: IslandPresentationState = preserveVisible
+        ? current
+        : status.visible
+          ? "COMPACT"
+          : "HIDDEN";
+
+      useIslandStore.getState()._setNativeStatus({
+        ...status,
+        width: preserveVisible ? dimensionsForState(nextState).width : status.width,
+        height: preserveVisible ? dimensionsForState(nextState).height : status.height,
+      });
+
+      if (!preserveVisible) {
+        const snap = createInitialMachineSnapshot(nextState);
+        useIslandStore.getState()._applySnapshot(snap, status.visible);
+      }
       this.refreshAutoDismissTimer();
     } catch (err) {
       useIslandStore.getState()._setError(String(err));
@@ -172,7 +199,6 @@ class IslandInteractionEngine {
     try {
       await windowService.showIsland();
     } catch (err) {
-      // Roll back state machine if native window failed to show
       useIslandStore
         .getState()
         ._applySnapshot(prevSnapshot, isVisibleState(prevSnapshot.currentState));
@@ -180,7 +206,6 @@ class IslandInteractionEngine {
       return false;
     }
 
-    // Promote queued event if any (e.g., preserved CRITICAL events)
     const promoted = promoteNextQueuedEvent(useEventStore.getState());
     useEventStore.getState()._applyCoordinatorState(promoted);
 
@@ -208,7 +233,6 @@ class IslandInteractionEngine {
     const current = useIslandStore.getState().currentState;
     if (current === "HIDDEN" || current === "DISMISSING") return true;
 
-    // Pinned state blocks automatic dismissal, but allows explicit user hide / shortcut
     if (current === "PINNED" && reason === "auto_dismiss") {
       return false;
     }
@@ -236,7 +260,6 @@ class IslandInteractionEngine {
     const ok = this.applyTransition("HIDDEN", "animation_complete");
     if (!ok) return false;
 
-    // Reset native dimensions back to compact while hidden
     await this.syncNativeDimensions(COMPACT_DIMENSIONS);
 
     try {
@@ -249,7 +272,6 @@ class IslandInteractionEngine {
       return false;
     }
 
-    // Apply explicit hide policy to event queue
     const hidePolicy = useInteractionStore.getState().hidePolicy;
     const nextEvents = applyHidePolicyToCoordinator(
       useEventStore.getState(),
@@ -270,7 +292,7 @@ class IslandInteractionEngine {
       return this.showIsland(reason, "EXPANDED");
     }
 
-    const resized = await this.syncNativeDimensions(EXPANDED_DIMENSIONS);
+    const resized = await this.syncNativeDimensions(activeExpandedDimensions());
     if (!resized) return false;
 
     const ok = this.applyTransition("EXPANDED", reason);
@@ -278,6 +300,36 @@ class IslandInteractionEngine {
       this.refreshAutoDismissTimer();
     }
     return ok;
+  }
+
+  async setExpandedView(viewId: ExpandedViewId, explicitDirection?: 1 | -1): Promise<boolean> {
+    const currentId = useExpandedViewStore.getState().activeViewId;
+    if (currentId === viewId) return true;
+
+    const currentIndex = EXPANDED_VIEWS.findIndex((v) => v.id === currentId);
+    const nextIndex = EXPANDED_VIEWS.findIndex((v) => v.id === viewId);
+    const direction: 1 | -1 =
+      explicitDirection ?? (nextIndex >= currentIndex ? 1 : -1);
+
+    useExpandedViewStore.getState()._setActiveView(viewId, direction);
+
+    if (useIslandStore.getState().currentState === "EXPANDED") {
+      const targetDims = getDimensionsForView(viewId);
+      const resized = await this.syncNativeDimensions(targetDims);
+      if (!resized) return false;
+    }
+
+    return true;
+  }
+
+  async nextExpandedView(): Promise<boolean> {
+    const nextId = getNextExpandedViewId(useExpandedViewStore.getState().activeViewId);
+    return this.setExpandedView(nextId, 1);
+  }
+
+  async prevExpandedView(): Promise<boolean> {
+    const prevId = getPrevExpandedViewId(useExpandedViewStore.getState().activeViewId);
+    return this.setExpandedView(prevId, -1);
   }
 
   async collapseIsland(reason: TransitionReason = "user_collapse"): Promise<boolean> {
@@ -302,7 +354,6 @@ class IslandInteractionEngine {
       return this.showIsland(reason, "PINNED");
     }
 
-    // Interrupt pending dismissal immediately when user pins
     this.controller.clearDismissal();
     this.controller.clearAutoDismiss();
 
@@ -348,7 +399,6 @@ class IslandInteractionEngine {
 
     const islandState = useIslandStore.getState().currentState;
 
-    // Interrupt pending dismissal if a CRITICAL or HIGH event arrives
     if (
       islandState === "DISMISSING" &&
       (result.event.priority === "CRITICAL" || result.event.priority === "HIGH")
@@ -432,6 +482,8 @@ class IslandInteractionEngine {
 
   resetForTest(initialState: IslandPresentationState = "COMPACT"): void {
     this.controller.clearAll();
+    useExpandedViewStore.getState()._reset();
+    useWidgetsStore.getState()._reset();
     const snap = createInitialMachineSnapshot(initialState);
     useIslandStore.getState()._applySnapshot(snap, isVisibleState(initialState));
     useIslandStore.getState()._setDimensions(dimensionsForState(initialState));

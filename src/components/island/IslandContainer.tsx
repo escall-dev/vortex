@@ -3,10 +3,15 @@ import type { ReactNode } from "react";
 import { getIslandTransition } from "../../features/island/animations/animationConfig";
 import { createContainerVariants } from "../../features/island/animations/transitionVariants";
 import type { IslandPresentationState } from "../../features/island/engine/islandStateMachine";
+import {
+  COMPACT_DIMENSIONS,
+  type IslandDimensions,
+} from "../../stores/useIslandStore";
 
 interface IslandContainerProps {
   visible: boolean;
   machineState?: IslandPresentationState;
+  dimensions?: IslandDimensions;
   reducedMotion?: boolean;
   onHoverChange?: (hovered: boolean) => void;
   onFocusChange?: (interacting: boolean) => void;
@@ -16,6 +21,7 @@ interface IslandContainerProps {
 export function IslandContainer({
   visible,
   machineState = visible ? "COMPACT" : "HIDDEN",
+  dimensions = COMPACT_DIMENSIONS,
   reducedMotion = false,
   onHoverChange,
   onFocusChange,
@@ -26,24 +32,28 @@ export function IslandContainer({
   const variants = createContainerVariants(reducedMotion);
   const transition = getIslandTransition(reducedMotion);
 
+  const width = isExpanded ? dimensions.width : COMPACT_DIMENSIONS.width;
+  const height = isExpanded ? dimensions.height : COMPACT_DIMENSIONS.height;
+
   return (
     <div className="flex h-screen w-screen items-center justify-center bg-transparent">
       <motion.section
+        layout={!reducedMotion}
         aria-label="VORTEX Dynamic Island"
         data-island-state={machineState}
         data-reduced-motion={reducedMotion ? "true" : "false"}
+        data-island-height={height}
         variants={variants}
         initial="HIDDEN"
         animate={machineState}
         transition={transition}
+        style={{ width, height }}
         onMouseEnter={() => onHoverChange?.(true)}
         onMouseLeave={() => onHoverChange?.(false)}
         onFocusCapture={() => onFocusChange?.(true)}
         onBlurCapture={() => onFocusChange?.(false)}
-        className={`relative select-none overflow-hidden border bg-[#0a0d14]/92 text-slate-100 backdrop-blur-xl transition-[border-color,box-shadow] duration-200 ${
-          isExpanded
-            ? "h-[176px] w-[440px] rounded-[28px]"
-            : "h-[64px] w-[380px] rounded-[32px]"
+        className={`relative select-none overflow-hidden border bg-[#07090e]/95 text-slate-100 backdrop-blur-xl transition-[border-color,box-shadow,border-radius] duration-200 ${
+          isExpanded ? "rounded-[26px]" : "rounded-[32px]"
         } ${
           isPinned
             ? "border-cyan-400/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_0_24px_rgba(34,211,238,0.22)]"

@@ -11,8 +11,9 @@
 | :--- | :--- | :--- | :--- |
 | 00 | Foundation | Completed | Toolchain, Git, docs, diagrams, Tauri 2 scaffold (checkpointed in Git) |
 | 01 | Island Core | Completed | Floating window, positioning, compact UI, window manager, system tray (checkpointed in Git) |
-| 02 | Interaction Engine | Implemented | 6-state machine, event coordinator, Motion animations, Expanded UI, dynamic native resize, `Ctrl+Shift+V` global shortcut |
-| 03–09 | Future Phases | Not Started | Blocked pending Phase 02 approval |
+| 02 | Interaction Engine | Completed | 6-state machine, event coordinator, Motion animations, dynamic native resize, `Ctrl+Shift+V` global shortcut (checkpointed in Git `8c76447`) |
+| 02B | Multi-View Expanded UI & Widgets | Implemented | 9 expanded views (3 working time/focus widgets + 6 simulated modules), vertical dot rail, wheel nav, dynamic Medium/Standard/Tall heights (`130`/`190`/`230` px) |
+| 03–09 | Future Phases | Not Started | Blocked pending Phase 02B approval |
 
 ---
 

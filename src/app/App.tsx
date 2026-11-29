@@ -5,6 +5,7 @@ import { ExpandedView } from "../features/island/components/ExpandedView";
 import { interactionEngine } from "../features/island/engine/interactionEngine";
 import type { EventPriority } from "../features/island/events/eventTypes";
 import { useReducedMotionPreference } from "../features/island/hooks/useReducedMotionPreference";
+import type { ExpandedViewId } from "../features/island/views/viewRegistry";
 import { useClock } from "../hooks/useClock";
 import { useSimulatedActivity } from "../hooks/useSimulatedActivity";
 import {
@@ -12,6 +13,7 @@ import {
   subscribeToVisibilityChanges,
 } from "../services/events/islandEvents";
 import { useEventStore } from "../stores/useEventStore";
+import { useExpandedViewStore } from "../stores/useExpandedViewStore";
 import { useIslandStore } from "../stores/useIslandStore";
 
 const SIMULATED_EVENT_TEMPLATES: Record<
@@ -43,8 +45,11 @@ const SIMULATED_EVENT_TEMPLATES: Record<
 export function App() {
   const visible = useIslandStore((state) => state.visible);
   const machineState = useIslandStore((state) => state.currentState);
+  const dimensions = useIslandStore((state) => state.dimensions);
   const activeEvent = useEventStore((state) => state.activeEvent);
   const queuedCount = useEventStore((state) => state.queue.length);
+  const activeViewId = useExpandedViewStore((state) => state.activeViewId);
+  const viewDirection = useExpandedViewStore((state) => state.direction);
   const reducedMotion = useReducedMotionPreference();
 
   useEffect(() => {
@@ -116,6 +121,18 @@ export function App() {
     });
   }, []);
 
+  const handleSelectView = useCallback((viewId: ExpandedViewId) => {
+    void interactionEngine.setExpandedView(viewId);
+  }, []);
+
+  const handleNextView = useCallback(() => {
+    void interactionEngine.nextExpandedView();
+  }, []);
+
+  const handlePrevView = useCallback(() => {
+    void interactionEngine.prevExpandedView();
+  }, []);
+
   const handleHoverChange = useCallback((hovered: boolean) => {
     interactionEngine.setHovered(hovered);
   }, []);
@@ -128,6 +145,7 @@ export function App() {
     <IslandContainer
       visible={visible}
       machineState={machineState}
+      dimensions={dimensions}
       reducedMotion={reducedMotion}
       onHoverChange={handleHoverChange}
       onFocusChange={handleFocusChange}
@@ -136,6 +154,8 @@ export function App() {
         <ExpandedView
           time={time}
           machineState={machineState}
+          activeViewId={activeViewId}
+          viewDirection={viewDirection}
           activeEvent={activeEvent}
           queuedCount={queuedCount}
           reducedMotion={reducedMotion}
@@ -143,6 +163,9 @@ export function App() {
           onCollapse={handleCollapse}
           onDismissEvent={handleDismissEvent}
           onSimulateEvent={handleSimulateEvent}
+          onSelectView={handleSelectView}
+          onNextView={handleNextView}
+          onPrevView={handlePrevView}
         />
       ) : (
         <CompactView

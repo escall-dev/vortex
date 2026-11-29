@@ -148,9 +148,21 @@ mod tests {
     #[test]
     fn validates_resize_bounds() {
         assert!(validate_island_dimensions(380.0, 64.0).is_ok());
+        assert!(validate_island_dimensions(440.0, 130.0).is_ok());
         assert!(validate_island_dimensions(440.0, 176.0).is_ok());
+        assert!(validate_island_dimensions(440.0, 190.0).is_ok());
+        assert!(validate_island_dimensions(440.0, 230.0).is_ok());
         assert!(validate_island_dimensions(100.0, 64.0).is_err());
         assert!(validate_island_dimensions(380.0, 999.0).is_err());
         assert!(validate_island_dimensions(f64::NAN, 64.0).is_err());
+    }
+
+    #[test]
+    fn centers_all_phase_02b_multi_view_heights() {
+        // Medium (440x130), Standard (440x190), Tall (440x230) on 1920x1080 @ 100%
+        for h in [130.0, 190.0, 230.0] {
+            let (x, y) = calculate_top_center_position(0, 0, 1920, 1080, 1.0, 440.0, h, 12.0);
+            assert_eq!((x, y), (740, 12));
+        }
     }
 }
