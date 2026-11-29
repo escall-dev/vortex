@@ -1,7 +1,7 @@
 # VORTEX Dynamic Island — Implementation Status
 
-**Current Version:** 0.1.0 (Phase 04 Media Integration Implemented)  
-**Active Phase:** Phase 04 Completed (Automated Tests & Native Build Verified; Awaiting Approval for Phase 05)
+**Current Version:** 0.1.0 (Phase 05 Notification Center Implemented)  
+**Active Phase:** Phase 05 Completed (Automated Tests & Native Build Verified; Awaiting Approval for Phase 06)
 
 ---
 
@@ -15,19 +15,20 @@
 | 02B | Multi-View Expanded UI & Widgets | Completed | 9 expanded views, vertical dot rail, wheel nav, dynamic heights (checkpointed in Git `2042aeb`) |
 | 02C | Top Notch, Drag Detach & Visual Polish | Completed | `NOTCH` (`y=0` + SVG ears), `FLOATING` (drag >28px detach / <=18px snap), `BUMP` (`120×8` at `y=0`), pure black `#000000` + warm orange `#F58220` visual polish (checkpointed in Git `3099ede`) |
 | 03 | System Intelligence | Completed | Pure Win32 CPU/RAM/Battery/Wi-Fi/throughput/reachability telemetry, adaptive 2s/10s polling, `systemService.ts`, `useSystemStore.ts`, `SystemView` (`440×230`), HIGH-priority alerts (checkpointed in Git `a4a6ca2`) |
-| 04 | Media Integration | Implemented | Event-driven WinRT GSMTC (`CurrentSessionChanged`, `SessionsChanged`, `MediaPropertiesChanged`, `PlaybackInfoChanged`, `TimelinePropertiesChanged`), bounded artwork cache, `media://state-changed`, `get_media_snapshot`, `media_play_pause`, `media_next_track`, `media_previous_track`, `media_seek`, `useMediaStore.ts`, live `MediaView` & `CompactView` |
-| 05–09 | Future Phases | Not Started | Blocked pending Phase 04 approval |
+| 04 | Media Integration | Completed | Event-driven WinRT GSMTC, bounded artwork cache, `media://state-changed`, `useMediaStore.ts`, live `MediaView` & `CompactView` (checkpointed in Git `27a67cc`) |
+| 05 | Notification Center | Implemented | WinRT `UserNotificationListener` probe + graceful `LOCAL_FALLBACK` for unpackaged builds (ADR-010), bounded 50-item in-memory history, expiration pruning, `notification://received`, `useNotificationStore.ts`, `NotificationsView` (`440×230` tall) with preview + scrollable history + Clear All + capture status pill |
+| 06–09 | Future Phases | Not Started | Blocked pending Phase 05 approval |
 
 ---
 
-## Phase 04 Deliverable Tracker
+## Phase 05 Deliverable Tracker
 
 | Area | Status | Verification Evidence |
 | :--- | :--- | :--- |
-| Rust Event-Driven GSMTC Service & Bounded Artwork Cache | Done | `src-tauri/src/services/media.rs`, 3 new Rust unit tests passing |
-| Rust Transport & Seek Commands (`get_media_snapshot`, `media_play_pause`, `media_next_track`, `media_previous_track`, `media_seek`) | Done | `src-tauri/src/commands/media.rs`, registered in `src-tauri/src/lib.rs` |
-| GSMTC Listener Cleanup on App Exit | Done | `shutdown_media_monitor` invoked in `RunEvent::Exit` (`lib.rs`), unregisters all WinRT tokens & joins worker thread |
-| Typed `mediaService.ts`, `useMediaStore.ts`, & Event-Driven `useMediaSync.ts` | Done | `media://state-changed` subscription, smooth frontend timeline interpolation, NORMAL track-change event in `BUMP`/`HIDDEN` |
-| Live `MediaView.tsx` & `CompactView.tsx` (with Clean No-Session Fallback) | Done | Real metadata, artwork + fallback, live progress scrubbing, real Previous/Play-Pause/Next buttons; tested in `mediaIntegration.test.tsx` |
-| Full Validation Suite & Native Debug Build | Done | `npm run typecheck`, `npm test` (35/35), `npm run build`, `cargo check`, `cargo test` (25/25), `npx tauri build --debug --no-bundle` |
-| Documentation | Done | Updated `docs/IMPLEMENTATION_STATUS.md` and created `docs/PHASE_04_REPORT.md` |
+| Rust `UserNotificationListener` Feasibility Probe & Graceful Fallback | Done | `src-tauri/src/services/notifications.rs`, `ADR-010` in `docs/TECHNICAL_DECISIONS.md` |
+| Rust Notification Commands (`get_notification_status`, `get_notifications`, `dismiss_notification`, `clear_notifications`, `push_notification`) | Done | `src-tauri/src/commands/notifications.rs`, registered in `src-tauri/src/lib.rs`, clean exit teardown in `RunEvent::Exit` |
+| Bounded 50-Item In-Memory History, Expiration & Priority Handling | Done | `useNotificationStore.ts`, `notificationService.ts`, `useNotificationSync.ts` |
+| `interactionEngine` Wake Integration (`HIGH`/`CRITICAL` wake from `BUMP`/`HIDDEN`) | Done | `useNotificationStore.ts`, verified in `notificationCenter.test.tsx` |
+| Upgraded `NotificationsView.tsx` (`440×230` tall) | Done | Active preview + scrollable history list, app badge, relative timestamps, priority badge, individual dismiss, Clear All, capture status pill, collapsible `Test` controls |
+| Full Validation Suite & Native Debug Build | Done | `npm run typecheck`, `npm test` (39/39), `npm run build`, `cargo check`, `cargo test` (29/29), `npx tauri build --debug --no-bundle` |
+| Documentation | Done | Updated `docs/IMPLEMENTATION_STATUS.md`, `docs/TECHNICAL_DECISIONS.md` (ADR-010), and created `docs/PHASE_05_REPORT.md` |

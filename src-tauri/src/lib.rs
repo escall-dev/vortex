@@ -5,6 +5,7 @@ pub mod state;
 use tauri::{Manager, RunEvent, WindowEvent};
 
 use crate::services::media::{self, MediaMonitorState};
+use crate::services::notifications::{self, NotificationCenterState};
 use crate::services::system_monitor::{self, SystemMonitorState};
 use crate::services::{shortcut, tray, window_manager};
 use crate::state::IslandState;
@@ -19,6 +20,7 @@ pub fn run() {
         .manage(IslandState::default())
         .manage(SystemMonitorState::default())
         .manage(MediaMonitorState::default())
+        .manage(NotificationCenterState::default())
         .invoke_handler(tauri::generate_handler![
             commands::window::show_island,
             commands::window::hide_island,
@@ -37,6 +39,11 @@ pub fn run() {
             commands::media::media_previous_track,
             commands::media::media_previous,
             commands::media::media_seek,
+            commands::notifications::get_notification_status,
+            commands::notifications::get_notifications,
+            commands::notifications::dismiss_notification,
+            commands::notifications::clear_notifications,
+            commands::notifications::push_notification,
             commands::system::get_system_snapshot,
             commands::system::set_telemetry_polling_config,
         ])
@@ -64,6 +71,7 @@ pub fn run() {
             window_manager::show(&handle).map_err(std::io::Error::other)?;
             system_monitor::start_monitor(&handle);
             media::start_media_monitor(&handle);
+            notifications::start_notification_monitor(&handle);
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -71,6 +79,7 @@ pub fn run() {
 
     app.run(|app_handle, event| {
         if let RunEvent::Exit = event {
+            notifications::shutdown_notification_monitor(app_handle);
             media::shutdown_media_monitor(app_handle);
             system_monitor::shutdown_monitor(app_handle);
         }

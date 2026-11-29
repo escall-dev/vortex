@@ -6,6 +6,7 @@ import {
   type PollingConfig,
   type SystemTelemetrySnapshot,
 } from "../services/native/systemService";
+import { useNotificationStore } from "./useNotificationStore";
 
 export const LOW_BATTERY_THRESHOLD_PERCENT = 20;
 export const LOW_BATTERY_REARM_PERCENT = 25;
@@ -76,12 +77,21 @@ export const useSystemStore = create<SystemStoreState>((set, get) => ({
     });
 
     if (shouldDispatchLowBattery && snapshot.battery_percent !== null) {
+      const subtitle = `${snapshot.battery_percent}% remaining — connect power`;
+      useNotificationStore.getState().receiveNotification({
+        app_name: "System",
+        title: "Low Battery",
+        body: subtitle,
+        priority: "HIGH",
+        source: "SYSTEM_TELEMETRY",
+        dispatchToIsland: false,
+      });
       void interactionEngine.dispatchIslandEvent({
         priority: "HIGH",
         category: "alert",
         dedupeKey: "system-low-battery",
         title: "Low Battery",
-        subtitle: `${snapshot.battery_percent}% remaining — connect power`,
+        subtitle,
         wakeIfHidden: true,
       });
     }
@@ -91,19 +101,37 @@ export const useSystemStore = create<SystemStoreState>((set, get) => ({
     set({ lastConnectivityEvent: event });
 
     switch (event.kind) {
-      case "WIFI_DISCONNECTED":
+      case "WIFI_DISCONNECTED": {
+        const subtitle = event.previous_ssid
+          ? `Lost connection to ${event.previous_ssid}`
+          : "Wireless network unavailable";
+        useNotificationStore.getState().receiveNotification({
+          app_name: "Network",
+          title: "Wi-Fi Disconnected",
+          body: subtitle,
+          priority: "HIGH",
+          source: "SYSTEM_TELEMETRY",
+          dispatchToIsland: false,
+        });
         void interactionEngine.dispatchIslandEvent({
           priority: "HIGH",
           category: "alert",
           dedupeKey: "system-network-disconnect",
           title: "Wi-Fi Disconnected",
-          subtitle: event.previous_ssid
-            ? `Lost connection to ${event.previous_ssid}`
-            : "Wireless network unavailable",
+          subtitle,
           wakeIfHidden: true,
         });
         break;
+      }
       case "NETWORK_OFFLINE":
+        useNotificationStore.getState().receiveNotification({
+          app_name: "Network",
+          title: "Network Disconnected",
+          body: "Internet access unavailable",
+          priority: "HIGH",
+          source: "SYSTEM_TELEMETRY",
+          dispatchToIsland: false,
+        });
         void interactionEngine.dispatchIslandEvent({
           priority: "HIGH",
           category: "alert",

@@ -66,13 +66,20 @@ describe("Island Interaction Engine & UI Integration", () => {
     // Switch to Notifications view via vertical dot indicator
     fireEvent.click(screen.getByRole("tab", { name: "Switch to Notifications" }));
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "HIGH" })).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Toggle simulated notification triggers" }),
+      ).toBeInTheDocument();
     });
 
-    // Dispatch simulated HIGH event from Notifications view
+    // Open compact simulated test triggers and dispatch HIGH event
+    fireEvent.click(
+      screen.getByRole("button", { name: "Toggle simulated notification triggers" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "HIGH" }));
     await waitFor(() => {
-      expect(screen.getByText("Simulated Priority Update")).toBeInTheDocument();
+      expect(screen.getByTestId("active-notification-preview")).toHaveTextContent(
+        "Simulated Priority Update",
+      );
     });
 
     // Pin from Expanded controls

@@ -8,6 +8,7 @@ import { useReducedMotionPreference } from "../features/island/hooks/useReducedM
 import type { ExpandedViewId } from "../features/island/views/viewRegistry";
 import { useClock } from "../hooks/useClock";
 import { useMediaSync } from "../hooks/useMediaSync";
+import { useNotificationSync } from "../hooks/useNotificationSync";
 import { useSimulatedActivity } from "../hooks/useSimulatedActivity";
 import { useSystemSync } from "../hooks/useSystemSync";
 import {
@@ -17,6 +18,7 @@ import {
 import { useEventStore } from "../stores/useEventStore";
 import { useExpandedViewStore } from "../stores/useExpandedViewStore";
 import { useIslandStore } from "../stores/useIslandStore";
+import { useNotificationStore } from "../stores/useNotificationStore";
 import type { DockMode } from "../types/island";
 
 const SIMULATED_EVENT_TEMPLATES: Record<
@@ -95,6 +97,7 @@ export function App() {
   const activity = useSimulatedActivity(visible);
   useMediaSync(visible);
   useSystemSync();
+  useNotificationSync();
 
   const handleExpand = useCallback(() => {
     void interactionEngine.expandIsland("user_expand");
@@ -119,6 +122,14 @@ export function App() {
 
   const handleSimulateEvent = useCallback((priority: EventPriority) => {
     const template = SIMULATED_EVENT_TEMPLATES[priority];
+    useNotificationStore.getState().receiveNotification({
+      app_name: "VORTEX",
+      title: template.title,
+      body: template.subtitle,
+      priority,
+      source: "VORTEX_INTERNAL",
+      dispatchToIsland: false,
+    });
     void interactionEngine.dispatchIslandEvent({
       priority,
       dedupeKey: template.dedupeKey,

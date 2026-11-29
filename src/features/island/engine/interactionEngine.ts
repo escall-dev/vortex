@@ -13,6 +13,7 @@ import {
 } from "../../../stores/useIslandStore";
 import { useWidgetsStore } from "../../../stores/useWidgetsStore";
 import { useMediaStore } from "../../../stores/useMediaStore";
+import { useNotificationStore } from "../../../stores/useNotificationStore";
 import type { DockMode } from "../../../types/island";
 import { ANIMATION_TIMINGS } from "../animations/animationConfig";
 import {
@@ -608,6 +609,7 @@ class IslandInteractionEngine {
     useExpandedViewStore.getState()._reset();
     useWidgetsStore.getState()._reset();
     useMediaStore.getState()._reset();
+    useNotificationStore.getState()._reset();
     const resolvedDock: DockMode =
       initialDockMode ?? (initialState === "HIDDEN" ? "BUMP" : "NOTCH");
     const snap = createInitialMachineSnapshot(initialState);

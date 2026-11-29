@@ -38,9 +38,9 @@ export const EXPANDED_VIEWS: readonly ExpandedViewDefinition[] = [
   {
     id: "notifications",
     label: "Notifications",
-    tier: "medium",
+    tier: "tall",
     width: EXPANDED_VIEW_WIDTH,
-    height: 130,
+    height: 230,
   },
   { id: "sound", label: "Sound", tier: "medium", width: EXPANDED_VIEW_WIDTH, height: 130 },
   { id: "timer", label: "Timer", tier: "standard", width: EXPANDED_VIEW_WIDTH, height: 190 },
