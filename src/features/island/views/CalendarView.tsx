@@ -20,46 +20,40 @@ export function CalendarView() {
     return () => window.clearInterval(id);
   }, []);
 
-  const weekday = now.toLocaleDateString("en-US", { weekday: "long" }).toUpperCase();
-  const monthLabel = now.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  const shortWeekday = now.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase();
+  const shortMonth = now.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
+  const fullMonthYear = now.toLocaleDateString("en-US", { month: "long", year: "numeric" });
   const dayNumber = now.getDate();
   const clockStr = now.toLocaleTimeString("en-US", {
-    hour12: false,
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
-    second: "2-digit",
+    hour12: true,
   });
   const cells = buildMonthCells(now.getFullYear(), now.getMonth());
 
   return (
-    <div className="flex h-full w-full items-stretch gap-3 pr-1">
-      {/* Left: Weekday, Month, Large Day Number, Live Clock */}
-      <div className="flex w-[142px] shrink-0 flex-col justify-between rounded-2xl border border-white/[0.07] bg-white/[0.03] p-3">
-        <div>
-          <p className="text-[9px] font-semibold tracking-[0.18em] text-cyan-300">
-            {weekday}
-          </p>
-          <p className="mt-0.5 text-[11px] font-medium text-slate-400">{monthLabel}</p>
-        </div>
-
-        <div className="my-1 text-[44px] font-bold leading-none tabular-nums tracking-tight text-white">
+    <div className="flex h-full w-full items-center gap-4 pr-1">
+      {/* Left: WED | NOV, Large White Day Number, Live Clock */}
+      <div className="flex w-[124px] shrink-0 flex-col justify-center pl-1">
+        <p className="text-[11px] font-medium tracking-[0.14em] text-[#8E8E93]">
+          {shortWeekday} <span className="mx-0.5 text-[#48484A]">|</span> {shortMonth}
+        </p>
+        <div className="my-1 text-[52px] font-light leading-none tabular-nums tracking-tight text-white">
           {dayNumber}
         </div>
-
-        <div className="rounded-lg border border-blue-400/20 bg-blue-500/10 px-2 py-1 text-center text-[11px] font-semibold tabular-nums tracking-wider text-blue-200">
-          {clockStr}
-        </div>
+        <p className="mt-1 text-[16px] font-medium tabular-nums text-white">{clockStr}</p>
       </div>
 
       {/* Right: Monthly Calendar Grid */}
-      <div className="flex flex-1 flex-col justify-between rounded-2xl border border-white/[0.07] bg-white/[0.02] px-3 py-2.5">
-        <div className="grid grid-cols-7 gap-y-1 text-center text-[9px] font-semibold text-slate-500">
+      <div className="flex flex-1 flex-col justify-center">
+        <p className="mb-1.5 text-[12px] font-semibold text-white">{fullMonthYear}</p>
+        <div className="grid grid-cols-7 gap-y-1 text-center text-[10px] font-medium text-[#6E6E73]">
           {WEEKDAYS.map((d, idx) => (
             <span key={`${d}-${idx}`}>{d}</span>
           ))}
         </div>
 
-        <div className="mt-1 grid flex-1 grid-cols-7 place-items-center gap-y-0.5 text-[10px] tabular-nums">
+        <div className="mt-1 grid grid-cols-7 place-items-center gap-y-1 text-[11px] tabular-nums">
           {cells.map((day, idx) => {
             if (day === null) {
               return <span key={`empty-${idx}`} className="h-5 w-5" />;
@@ -69,10 +63,10 @@ export function CalendarView() {
               <span
                 key={day}
                 data-today={isToday ? "true" : undefined}
-                className={`flex h-5 w-5 items-center justify-center rounded-full font-medium ${
+                className={`flex h-5 w-5 items-center justify-center rounded-full ${
                   isToday
-                    ? "bg-gradient-to-tr from-blue-500 to-cyan-400 font-bold text-slate-950 shadow-[0_0_10px_rgba(34,211,238,0.65)]"
-                    : "text-slate-300"
+                    ? "bg-white font-bold text-black"
+                    : "font-normal text-[#E5E5EA]"
                 }`}
               >
                 {day}

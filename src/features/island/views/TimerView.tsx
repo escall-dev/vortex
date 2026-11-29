@@ -1,4 +1,3 @@
-import { Pause, Play, RotateCcw } from "lucide-react";
 import { useEffect } from "react";
 import { useWidgetsStore } from "../../../stores/useWidgetsStore";
 
@@ -9,7 +8,7 @@ export function formatTimerReadout(totalSeconds: number): string {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
-const TICK_COUNT = 25;
+const TICK_COUNT = 31;
 
 export function TimerView() {
   const unit = useWidgetsStore((s) => s.timerUnit);
@@ -28,21 +27,23 @@ export function TimerView() {
     return () => window.clearInterval(id);
   }, [running, tickTimer]);
 
+  const maxVal = unit === "minutes" ? 30 : 60;
+  const labels = unit === "minutes" ? [0, 5, 10, 15, 20, 25, 30] : [0, 10, 20, 30, 40, 50, 60];
   const sliderValue =
     unit === "minutes"
-      ? Math.max(1, Math.round(durationSeconds / 60))
+      ? Math.max(1, Math.min(30, Math.round(durationSeconds / 60)))
       : Math.max(1, Math.min(60, durationSeconds));
 
-  const progressRatio =
-    durationSeconds > 0 ? remainingSeconds / durationSeconds : 0;
-  const activeTicks = Math.round(progressRatio * TICK_COUNT);
+  const ratio = sliderValue / maxVal;
+  const activeTickIndex = Math.round(ratio * (TICK_COUNT - 1));
 
   return (
     <div className="flex h-full w-full flex-col justify-between pr-1">
-      {/* Top Row: Minutes / Seconds toggle + Digital Readout */}
+      {/* Top Row: Duration + Minutes/Seconds Toggle */}
       <div className="flex items-center justify-between">
+        <span className="text-[11px] font-medium text-[#8E8E93]">Duration</span>
         <div
-          className="inline-flex rounded-full border border-white/10 bg-white/[0.04] p-0.5"
+          className="inline-flex rounded-full bg-[#1C1C1E] p-0.5"
           role="group"
           aria-label="Timer unit"
         >
@@ -50,10 +51,8 @@ export function TimerView() {
             type="button"
             onClick={() => setTimerUnit("minutes")}
             aria-pressed={unit === "minutes"}
-            className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium transition-colors ${
-              unit === "minutes"
-                ? "bg-blue-500/30 text-cyan-200"
-                : "text-slate-400 hover:text-slate-200"
+            className={`rounded-full px-3 py-0.5 text-[10px] font-medium transition-colors ${
+              unit === "minutes" ? "bg-[#3A3A3C] text-white" : "text-[#8E8E93] hover:text-white"
             }`}
           >
             Minutes
@@ -62,77 +61,96 @@ export function TimerView() {
             type="button"
             onClick={() => setTimerUnit("seconds")}
             aria-pressed={unit === "seconds"}
-            className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium transition-colors ${
-              unit === "seconds"
-                ? "bg-blue-500/30 text-cyan-200"
-                : "text-slate-400 hover:text-slate-200"
+            className={`rounded-full px-3 py-0.5 text-[10px] font-medium transition-colors ${
+              unit === "seconds" ? "bg-[#3A3A3C] text-white" : "text-[#8E8E93] hover:text-white"
             }`}
           >
             Seconds
           </button>
         </div>
+      </div>
 
-        <div
-          data-testid="timer-readout"
-          className="text-[28px] font-bold leading-none tabular-nums tracking-tight text-white"
-        >
-          {formatTimerReadout(remainingSeconds)}
+      {/* Middle: Number Scale + Orange/Dim-Gray Vertical Tick Bars + Orange Triangle */}
+      <div className="relative flex flex-col">
+        <div className="mb-1 flex justify-between text-[10px] tabular-nums">
+          {labels.map((num) => (
+            <span
+              key={num}
+              className={
+                Math.abs(num - sliderValue) <= (unit === "minutes" ? 1 : 2)
+                  ? "font-semibold text-[#F58220]"
+                  : "text-[#6E6E73]"
+              }
+            >
+              {num}
+            </span>
+          ))}
+        </div>
+
+        <div className="relative">
+          <div className="flex h-6 items-end justify-between" aria-hidden="true">
+            {Array.from({ length: TICK_COUNT }).map((_, i) => {
+              const isSelected = i === activeTickIndex;
+              const isLit = i <= activeTickIndex;
+              const isMajor = i % 5 === 0;
+              return (
+                <span
+                  key={i}
+                  className={`w-[2px] rounded-full transition-colors ${
+                    isSelected ? "h-6" : isMajor ? "h-5" : "h-3.5"
+                  } ${isLit ? "bg-[#F58220]" : "bg-[#3A2718]"}`}
+                />
+              );
+            })}
+          </div>
+
+          <input
+            type="range"
+            aria-label="Timer duration slider"
+            min={1}
+            max={maxVal}
+            value={sliderValue}
+            onChange={(e) => setTimerSliderValue(Number(e.target.value))}
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+          />
+        </div>
+
+        {/* Small Orange Triangle Indicator Underneath */}
+        <div className="relative mt-1 h-2 w-full" aria-hidden="true">
+          <span
+            className="absolute top-0 -translate-x-1/2 text-[9px] leading-none text-[#F58220]"
+            style={{ left: `${ratio * 100}%` }}
+          >
+            ▲
+          </span>
         </div>
       </div>
 
-      {/* Middle Row: Interactive horizontal tick-mark slider */}
-      <div className="relative flex flex-col gap-1.5 rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 py-2">
-        <div className="flex h-5 items-end justify-between gap-[3px]" aria-hidden="true">
-          {Array.from({ length: TICK_COUNT }).map((_, i) => {
-            const isMajor = i % 5 === 0;
-            const isLit = i < activeTicks;
-            return (
-              <span
-                key={i}
-                className={`w-[2px] rounded-full transition-colors ${
-                  isMajor ? "h-4" : "h-2.5"
-                } ${
-                  isLit
-                    ? "bg-gradient-to-t from-blue-500 to-cyan-300"
-                    : "bg-white/15"
-                }`}
-              />
-            );
-          })}
-        </div>
-        <input
-          type="range"
-          aria-label="Timer duration slider"
-          min={1}
-          max={60}
-          value={sliderValue}
-          onChange={(e) => setTimerSliderValue(Number(e.target.value))}
-          className="h-1.5 w-full cursor-pointer accent-cyan-400"
-        />
-      </div>
-
-      {/* Bottom Row: Start/Pause + Reset */}
+      {/* Bottom Row: Start Timer / Pause + Optional Reset + Large Orange Readout */}
       <div className="flex items-center justify-between">
-        <span className="text-[10px] text-slate-400">
-          Target: {sliderValue} {unit === "minutes" ? "min" : "sec"}
-        </span>
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleTimerRunning}
+            className="rounded-full bg-[#3A2210] px-4 py-1.5 text-[12px] font-semibold text-[#F58220] transition-colors hover:bg-[#4D2D15]"
+          >
+            {running ? "Pause" : "Start Timer"}
+          </button>
           <button
             type="button"
             onClick={resetTimer}
             aria-label="Reset timer"
-            className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-slate-300 transition-colors hover:border-white/25 hover:text-white"
+            className="rounded-full bg-[#1C1C1E] px-3 py-1.5 text-[11px] font-medium text-[#8E8E93] transition-colors hover:text-white"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            Reset
           </button>
-          <button
-            type="button"
-            onClick={toggleTimerRunning}
-            className="flex items-center gap-1.5 rounded-full border border-cyan-400/40 bg-cyan-500/20 px-3.5 py-1 text-[11px] font-semibold text-cyan-100 transition-colors hover:bg-cyan-500/30"
-          >
-            {running ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-            {running ? "Pause" : "Start"}
-          </button>
+        </div>
+
+        <div
+          data-testid="timer-readout"
+          className="text-[32px] font-light leading-none tabular-nums tracking-tight text-[#F58220]"
+        >
+          {formatTimerReadout(remainingSeconds)}
         </div>
       </div>
     </div>

@@ -22,7 +22,13 @@ pub fn run() {
             commands::window::get_island_visibility,
             commands::window::recenter_island,
             commands::window::resize_island,
+            commands::window::move_island,
+            commands::window::set_dock_mode,
             commands::window::get_island_status,
+            commands::media::get_media_session,
+            commands::media::media_play_pause,
+            commands::media::media_next,
+            commands::media::media_previous,
         ])
         .setup(|app| {
             let handle = app.handle().clone();

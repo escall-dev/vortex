@@ -1,77 +1,78 @@
-interface AiQuotaCard {
-  name: string;
-  tokens: string;
-  fiveHourPct: number;
-  weeklyPct: number;
-  resetIn: string;
-  accentClass: string;
-}
-
-const SIMULATED_AI_QUOTAS: readonly AiQuotaCard[] = [
-  {
-    name: "Claude Code",
-    tokens: "148.2K tok",
-    fiveHourPct: 42,
-    weeklyPct: 28,
-    resetIn: "Resets in 2h 14m",
-    accentClass: "from-cyan-400 to-blue-500",
-  },
-  {
-    name: "Codex",
-    tokens: "96.4K tok",
-    fiveHourPct: 64,
-    weeklyPct: 35,
-    resetIn: "Resets in 3h 40m",
-    accentClass: "from-blue-400 to-indigo-400",
-  },
-];
-
 export function AiUsageView() {
   return (
-    <div className="grid h-full w-full grid-cols-2 gap-2.5 pr-1">
-      {SIMULATED_AI_QUOTAS.map((item) => (
-        <div
-          key={item.name}
-          className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-white/[0.03] p-2.5"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-white">{item.name}</span>
-            <span className="text-[10px] font-medium tabular-nums text-cyan-300">
-              {item.tokens}
-            </span>
+    <div className="flex h-full w-full flex-col justify-between gap-2 pr-1">
+      {/* Header Row */}
+      <div className="flex items-center justify-between text-[11px]">
+        <span className="font-medium text-[#8E8E93]">AI Usage</span>
+        <span className="text-[10px] text-[#6E6E73]">Updated 1:35 PM</span>
+      </div>
+
+      {/* Two Side-by-Side Dark Charcoal Inner Cards */}
+      <div className="grid flex-1 grid-cols-2 gap-2.5">
+        {/* Claude Code Card */}
+        <div className="flex flex-col justify-between rounded-2xl bg-[#161618] p-3">
+          <div className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[#F58220]" />
+            <span className="text-[11px] font-semibold text-white">Claude Code</span>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <div>
-              <div className="flex justify-between text-[9px] text-slate-400">
-                <span>5-hour limit</span>
-                <span className="tabular-nums text-slate-200">{item.fiveHourPct}%</span>
-              </div>
-              <div className="mt-0.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                <div
-                  className={`h-full rounded-full bg-gradient-to-r ${item.accentClass}`}
-                  style={{ width: `${item.fiveHourPct}%` }}
-                />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex justify-between text-[9px] text-slate-400">
-                <span>Weekly limit</span>
-                <span className="tabular-nums text-slate-200">{item.weeklyPct}%</span>
-              </div>
-              <div className="mt-0.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                <div
-                  className="h-full rounded-full bg-white/40"
-                  style={{ width: `${item.weeklyPct}%` }}
-                />
-              </div>
-            </div>
+          <div className="my-0.5 leading-tight">
+            <p className="text-[24px] font-light tabular-nums tracking-tight text-[#F58220]">
+              48.7M
+            </p>
+            <p className="text-[10px] text-[#8E8E93]">tokens today</p>
           </div>
 
-          <span className="text-[9px] text-slate-500">{item.resetIn}</span>
+          <div className="flex flex-col gap-0.5 text-[10px]">
+            <div className="flex items-center justify-between">
+              <span className="text-[#6E6E73]">Last 5 hours</span>
+              <span className="font-medium tabular-nums text-white">48.7M</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[#6E6E73]">Resets</span>
+              <span className="font-medium tabular-nums text-white">3:00 PM</span>
+            </div>
+          </div>
         </div>
-      ))}
+
+        {/* Codex Card */}
+        <div className="flex flex-col justify-between rounded-2xl bg-[#161618] p-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[#3B82F6]" />
+              <span className="text-[11px] font-semibold text-white">Codex</span>
+            </div>
+            <span className="text-[10px] text-[#6E6E73]">Plus</span>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <div>
+              <div className="flex items-center justify-between text-[10px]">
+                <span className="text-[#8E8E93]">5-hour limit</span>
+                <span className="font-semibold tabular-nums text-white">0%</span>
+              </div>
+              <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/15">
+                <div className="h-full rounded-full bg-white" style={{ width: "0%" }} />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between text-[10px]">
+                <span className="text-[#8E8E93]">Weekly · Sat</span>
+                <span className="font-semibold tabular-nums text-white">33%</span>
+              </div>
+              <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/15">
+                <div className="h-full rounded-full bg-white" style={{ width: "33%" }} />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between text-[10px]">
+            <span className="text-[#6E6E73]">Today</span>
+            <span className="font-semibold tabular-nums text-white">0</span>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

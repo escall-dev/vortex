@@ -6,15 +6,21 @@ import {
   type StateMachineSnapshot,
   type TransitionReason,
 } from "../features/island/engine/islandStateMachine";
-import type { IslandStatus, SimulatedActivity } from "../types/island";
+import type { DockMode, IslandStatus, SimulatedActivity } from "../types/island";
 
 export interface IslandDimensions {
   width: number;
   height: number;
 }
 
-export const COMPACT_DIMENSIONS: IslandDimensions = { width: 380, height: 64 };
-export const EXPANDED_DIMENSIONS: IslandDimensions = { width: 440, height: 176 };
+export interface FloatingCoordinates {
+  x: number;
+  y: number;
+}
+
+export const COMPACT_DIMENSIONS: IslandDimensions = { width: 248, height: 32 };
+export const EXPANDED_DIMENSIONS: IslandDimensions = { width: 440, height: 190 };
+export const BUMP_DIMENSIONS: IslandDimensions = { width: 120, height: 8 };
 
 interface IslandStoreState {
   // Presentation & state machine snapshot
@@ -23,6 +29,10 @@ interface IslandStoreState {
   targetState: IslandDestinationState | null;
   transitionReason: TransitionReason;
   transitionTimestamp: number;
+
+  // Docking state (NOTCH | FLOATING | BUMP)
+  dockMode: DockMode;
+  floatingPosition: FloatingCoordinates | null;
 
   // Native window mirror
   visible: boolean;
@@ -34,8 +44,9 @@ interface IslandStoreState {
   // Phase 01 simulated compact status compatibility
   simulatedActivity: SimulatedActivity;
 
-  // Engine-only internal mutations (do not call directly from React components)
+  // Engine-only internal mutations
   _applySnapshot: (snapshot: StateMachineSnapshot, visible: boolean) => void;
+  _setDockMode: (dockMode: DockMode, position?: FloatingCoordinates | null) => void;
   _setDimensions: (dimensions: IslandDimensions) => void;
   _setNativeStatus: (status: IslandStatus) => void;
   _setError: (error: string | null) => void;
@@ -53,6 +64,8 @@ const initialSnapshot = createInitialMachineSnapshot("COMPACT");
 
 export const useIslandStore = create<IslandStoreState>((set) => ({
   ...initialSnapshot,
+  dockMode: "NOTCH",
+  floatingPosition: null,
   visible: true,
   alwaysOnTop: true,
   dimensions: COMPACT_DIMENSIONS,
@@ -70,27 +83,46 @@ export const useIslandStore = create<IslandStoreState>((set) => ({
       visible,
     }),
 
+  _setDockMode: (dockMode, position) =>
+    set((state) => ({
+      dockMode,
+      floatingPosition:
+        position !== undefined
+          ? position
+          : dockMode === "FLOATING"
+            ? state.floatingPosition
+            : null,
+    })),
+
   _setDimensions: (dimensions) => set({ dimensions }),
 
   _setNativeStatus: (status) =>
-    set({
+    set((state) => ({
       visible: status.visible,
       alwaysOnTop: status.always_on_top,
+      dockMode: status.dock_mode ?? state.dockMode,
+      floatingPosition:
+        typeof status.x === "number" && typeof status.y === "number"
+          ? { x: status.x, y: status.y }
+          : status.dock_mode === "FLOATING"
+            ? state.floatingPosition
+            : null,
       dimensions: { width: status.width, height: status.height },
       initialized: true,
-    }),
+    })),
 
   _setError: (lastError) => set({ lastError }),
 
   setVisible: (visible) => set({ visible }),
 
   setStatus: (status) =>
-    set({
+    set((state) => ({
       visible: status.visible,
       alwaysOnTop: status.always_on_top,
+      dockMode: status.dock_mode ?? state.dockMode,
       dimensions: { width: status.width, height: status.height },
       initialized: true,
-    }),
+    })),
 
   setSimulatedActivity: (simulatedActivity) => set({ simulatedActivity }),
 }));

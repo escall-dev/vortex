@@ -2,6 +2,7 @@ export class TransitionController {
   private appearanceTimer: ReturnType<typeof setTimeout> | null = null;
   private dismissalTimer: ReturnType<typeof setTimeout> | null = null;
   private autoDismissTimer: ReturnType<typeof setTimeout> | null = null;
+  private nativeShrinkTimer: ReturnType<typeof setTimeout> | null = null;
 
   scheduleAppearance(delayMs: number, onComplete: () => void): void {
     this.clearAppearance();
@@ -57,9 +58,29 @@ export class TransitionController {
     }
   }
 
+  scheduleNativeShrink(delayMs: number, onShrink: () => void): void {
+    this.clearNativeShrink();
+    if (delayMs <= 0) {
+      onShrink();
+      return;
+    }
+    this.nativeShrinkTimer = setTimeout(() => {
+      this.nativeShrinkTimer = null;
+      onShrink();
+    }, delayMs);
+  }
+
+  clearNativeShrink(): void {
+    if (this.nativeShrinkTimer !== null) {
+      clearTimeout(this.nativeShrinkTimer);
+      this.nativeShrinkTimer = null;
+    }
+  }
+
   clearAll(): void {
     this.clearAppearance();
     this.clearDismissal();
     this.clearAutoDismiss();
+    this.clearNativeShrink();
   }
 }

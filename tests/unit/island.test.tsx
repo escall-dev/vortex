@@ -37,7 +37,7 @@ describe("VORTEX Phase 01 Island Core", () => {
     expect(useIslandStore.getState().visible).toBe(true);
   });
 
-  it("renders VORTEX branding, simulated status, and clock in CompactView", () => {
+  it("renders minimal slim notch with album art thumbnail and live visualizer without branding text", () => {
     render(
       <CompactView
         time="14:35"
@@ -46,10 +46,9 @@ describe("VORTEX Phase 01 Island Core", () => {
       />,
     );
 
-    expect(screen.getByText("VORTEX")).toBeInTheDocument();
-    expect(screen.getByText("ISLAND")).toBeInTheDocument();
-    expect(screen.getByText("SYSTEM READY")).toBeInTheDocument();
-    expect(screen.getByText("14:35")).toBeInTheDocument();
-    expect(screen.getByLabelText("Simulated activity: ready")).toBeInTheDocument();
+    expect(screen.getByLabelText("Album artwork thumbnail")).toBeInTheDocument();
+    expect(screen.getByLabelText("Live audio visualizer")).toBeInTheDocument();
+    expect(screen.queryByText("VORTEX")).not.toBeInTheDocument();
+    expect(screen.queryByText("ISLAND")).not.toBeInTheDocument();
   });
 });

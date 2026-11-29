@@ -7,6 +7,7 @@ import type { EventPriority } from "../features/island/events/eventTypes";
 import { useReducedMotionPreference } from "../features/island/hooks/useReducedMotionPreference";
 import type { ExpandedViewId } from "../features/island/views/viewRegistry";
 import { useClock } from "../hooks/useClock";
+import { useMediaSync } from "../hooks/useMediaSync";
 import { useSimulatedActivity } from "../hooks/useSimulatedActivity";
 import {
   subscribeToGlobalShortcut,
@@ -15,6 +16,7 @@ import {
 import { useEventStore } from "../stores/useEventStore";
 import { useExpandedViewStore } from "../stores/useExpandedViewStore";
 import { useIslandStore } from "../stores/useIslandStore";
+import type { DockMode } from "../types/island";
 
 const SIMULATED_EVENT_TEMPLATES: Record<
   EventPriority,
@@ -45,6 +47,7 @@ const SIMULATED_EVENT_TEMPLATES: Record<
 export function App() {
   const visible = useIslandStore((state) => state.visible);
   const machineState = useIslandStore((state) => state.currentState);
+  const dockMode = useIslandStore((state) => state.dockMode);
   const dimensions = useIslandStore((state) => state.dimensions);
   const activeEvent = useEventStore((state) => state.activeEvent);
   const queuedCount = useEventStore((state) => state.queue.length);
@@ -59,6 +62,7 @@ export function App() {
       interactionEngine.syncFromNativeVisibility(
         payload.visible,
         payload.always_on_top,
+        payload.dock_mode,
       );
     });
 
@@ -88,6 +92,7 @@ export function App() {
 
   const time = useClock(visible);
   const activity = useSimulatedActivity(visible);
+  useMediaSync(visible);
 
   const handleExpand = useCallback(() => {
     void interactionEngine.expandIsland("user_expand");
@@ -133,6 +138,17 @@ export function App() {
     void interactionEngine.prevExpandedView();
   }, []);
 
+  const handleWakeFromBump = useCallback(() => {
+    void interactionEngine.wakeFromBump();
+  }, []);
+
+  const handleDragMove = useCallback(
+    (startDockMode: DockMode, deltaY: number, nextX: number, nextY: number) => {
+      void interactionEngine.handleDragMove(startDockMode, deltaY, nextX, nextY);
+    },
+    [],
+  );
+
   const handleHoverChange = useCallback((hovered: boolean) => {
     interactionEngine.setHovered(hovered);
   }, []);
@@ -145,15 +161,18 @@ export function App() {
     <IslandContainer
       visible={visible}
       machineState={machineState}
+      dockMode={dockMode}
       dimensions={dimensions}
       reducedMotion={reducedMotion}
       onHoverChange={handleHoverChange}
       onFocusChange={handleFocusChange}
+      onWakeFromBump={handleWakeFromBump}
     >
       {machineState === "EXPANDED" ? (
         <ExpandedView
           time={time}
           machineState={machineState}
+          dockMode={dockMode}
           activeViewId={activeViewId}
           viewDirection={viewDirection}
           activeEvent={activeEvent}
@@ -166,6 +185,7 @@ export function App() {
           onSelectView={handleSelectView}
           onNextView={handleNextView}
           onPrevView={handlePrevView}
+          onDragMove={handleDragMove}
         />
       ) : (
         <CompactView
@@ -173,9 +193,11 @@ export function App() {
           activity={activity}
           active={visible}
           isPinned={machineState === "PINNED"}
+          dockMode={dockMode}
           activeEvent={activeEvent}
           onExpand={handleExpand}
           onTogglePin={handleTogglePin}
+          onDragMove={handleDragMove}
         />
       )}
     </IslandContainer>

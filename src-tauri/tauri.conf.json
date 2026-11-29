@@ -14,8 +14,8 @@
       {
         "label": "island",
         "title": "VORTEX Dynamic Island",
-        "width": 380,
-        "height": 64,
+        "width": 248,
+        "height": 32,
         "transparent": true,
         "decorations": false,
         "shadow": false,

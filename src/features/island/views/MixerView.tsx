@@ -1,4 +1,4 @@
-import { Volume2, VolumeX } from "lucide-react";
+import { Headphones, Volume2, VolumeX } from "lucide-react";
 import { useWidgetsStore } from "../../../stores/useWidgetsStore";
 
 export function MixerView() {
@@ -8,27 +8,20 @@ export function MixerView() {
 
   return (
     <div className="flex h-full w-full flex-col justify-between pr-1">
-      <div className="flex items-center justify-between">
-        <span className="text-[10px] font-semibold tracking-[0.16em] text-cyan-300/80">
-          PER-APP VOLUME MIXER
-        </span>
-        <span className="text-[10px] text-slate-400">3 active sessions</span>
+      <div className="flex items-center justify-between text-[11px] text-[#8E8E93]">
+        <span className="font-medium">Apps</span>
       </div>
 
-      <div className="flex flex-1 flex-col justify-center gap-2.5 py-1">
+      <div className="flex flex-1 flex-col justify-center gap-4 py-1">
         {mixerApps.map((app) => {
           const level = app.muted ? 0 : app.volume;
           return (
-            <div
-              key={app.id}
-              className="flex items-center gap-3 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2"
-            >
+            <div key={app.id} className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => toggleAppMuted(app.id)}
                 aria-label={`${app.muted ? "Unmute" : "Mute"} ${app.name}`}
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04]"
-                style={{ color: app.muted ? "#64748b" : app.accent }}
+                className="shrink-0 text-[#8E8E93] transition-colors hover:text-white"
               >
                 {app.muted ? (
                   <VolumeX className="h-3.5 w-3.5" />
@@ -37,15 +30,22 @@ export function MixerView() {
                 )}
               </button>
 
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold text-slate-100">
-                    {app.name}
-                  </span>
-                  <span className="text-[11px] font-semibold tabular-nums text-slate-300">
-                    {level}%
-                  </span>
+              <span className="w-[62px] shrink-0 truncate text-[12px] font-medium text-white">
+                {app.name}
+              </span>
+
+              <div className="relative flex flex-1 items-center">
+                <div className="h-[4px] w-full overflow-hidden rounded-full bg-white/15">
+                  <div
+                    className="h-full rounded-full bg-[#F58220]"
+                    style={{ width: `${level}%` }}
+                  />
                 </div>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-white shadow"
+                  style={{ left: `${level}%` }}
+                />
                 <input
                   type="range"
                   aria-label={`${app.name} volume`}
@@ -53,9 +53,15 @@ export function MixerView() {
                   max={100}
                   value={level}
                   onChange={(e) => setAppVolume(app.id, Number(e.target.value))}
-                  className="h-1.5 w-full cursor-pointer accent-cyan-400"
+                  className="absolute inset-0 h-5 w-full -translate-y-1.5 cursor-pointer opacity-0"
                 />
               </div>
+
+              <span className="w-9 text-right text-[11px] tabular-nums text-[#8E8E93]">
+                {level}%
+              </span>
+
+              <Headphones className="h-3.5 w-3.5 shrink-0 text-[#6E6E73]" aria-hidden="true" />
             </div>
           );
         })}

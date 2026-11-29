@@ -36,22 +36,22 @@ describe("Island Interaction Engine & UI Integration", () => {
       expect(useIslandStore.getState().currentState).toBe("EXPANDED");
     });
     expect(resizeSpy).toHaveBeenCalledWith(440, 190);
-    expect(screen.getByText("Midnight Telemetry")).toBeInTheDocument();
+    expect(screen.getByText("Timeless")).toBeInTheDocument();
 
     resizeSpy.mockResolvedValueOnce({
       visible: true,
       always_on_top: true,
-      width: 380,
-      height: 64,
-      top_offset: 12,
+      width: 248,
+      height: 32,
+      top_offset: 0,
     });
 
     fireEvent.keyDown(window, { key: "Escape" });
 
     await waitFor(() => {
       expect(useIslandStore.getState().currentState).toBe("COMPACT");
+      expect(resizeSpy).toHaveBeenCalledWith(248, 32);
     });
-    expect(resizeSpy).toHaveBeenCalledWith(380, 64);
   });
 
   it("supports pin/unpin interaction and simulated event presentation/dismissal", async () => {
@@ -80,7 +80,6 @@ describe("Island Interaction Engine & UI Integration", () => {
     await waitFor(() => {
       expect(useIslandStore.getState().currentState).toBe("PINNED");
     });
-    expect(screen.getByText("PINNED")).toBeInTheDocument();
 
     // Unpin from CompactView pin badge
     fireEvent.click(screen.getByRole("button", { name: "Unpin island" }));
@@ -100,8 +99,9 @@ describe("Island Interaction Engine & UI Integration", () => {
     interactionEngine.setReducedMotionOverride(true);
 
     render(<App />);
-    const section = screen.getByLabelText("VORTEX Dynamic Island");
-    expect(section).toHaveAttribute("data-reduced-motion", "true");
+    const bumpBtn = screen.getByRole("button", { name: "Restore VORTEX notch" });
+    expect(bumpBtn).toHaveAttribute("data-reduced-motion", "true");
+    expect(bumpBtn).toHaveAttribute("data-dock-mode", "BUMP");
 
     await act(async () => {
       await interactionEngine.showIsland("user_show", "COMPACT");

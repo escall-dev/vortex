@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { IslandStatus } from "../../types/island";
+import type { DockMode, IslandStatus } from "../../types/island";
 
 function hasTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -36,12 +36,53 @@ export const windowService = {
       return {
         visible: true,
         always_on_top: true,
+        dock_mode: "NOTCH",
         width,
         height,
-        top_offset: 12,
+        top_offset: 0,
       };
     }
     return invoke<IslandStatus>("resize_island", { width, height });
+  },
+
+  async moveIsland(x: number, y: number): Promise<IslandStatus> {
+    if (!hasTauriRuntime()) {
+      return {
+        visible: true,
+        always_on_top: true,
+        dock_mode: "FLOATING",
+        width: 248,
+        height: 32,
+        top_offset: 0,
+        x,
+        y,
+      };
+    }
+    return invoke<IslandStatus>("move_island", { x, y });
+  },
+
+  async setDockMode(
+    dockMode: DockMode,
+    x?: number,
+    y?: number,
+  ): Promise<IslandStatus> {
+    if (!hasTauriRuntime()) {
+      return {
+        visible: dockMode !== "BUMP",
+        always_on_top: true,
+        dock_mode: dockMode,
+        width: dockMode === "BUMP" ? 120 : 248,
+        height: dockMode === "BUMP" ? 8 : 32,
+        top_offset: 0,
+        x: dockMode === "FLOATING" ? (x ?? 770) : null,
+        y: dockMode === "FLOATING" ? (y ?? 40) : null,
+      };
+    }
+    return invoke<IslandStatus>("set_dock_mode", {
+      dockMode,
+      x: x ?? null,
+      y: y ?? null,
+    });
   },
 
   async getIslandStatus(): Promise<IslandStatus> {
@@ -49,9 +90,10 @@ export const windowService = {
       return {
         visible: true,
         always_on_top: true,
-        width: 380,
-        height: 64,
-        top_offset: 12,
+        dock_mode: "NOTCH",
+        width: 248,
+        height: 32,
+        top_offset: 0,
       };
     }
     return invoke<IslandStatus>("get_island_status");

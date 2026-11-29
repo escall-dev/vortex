@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { LiveMediaSession } from "../services/native/mediaService";
 
 export type TimerUnit = "minutes" | "seconds";
 export type ClipboardCategory = "All" | "Starred" | "Text" | "Links" | "Colors" | "Images";
@@ -18,7 +19,6 @@ export interface SimulatedMixerApp {
   name: string;
   volume: number;
   muted: boolean;
-  accent: string;
 }
 
 export interface SimulatedClipboardItem {
@@ -27,6 +27,7 @@ export interface SimulatedClipboardItem {
   title: string;
   preview: string;
   meta: string;
+  timestamp: string;
   hex?: string;
   starred: boolean;
 }
@@ -34,92 +35,106 @@ export interface SimulatedClipboardItem {
 export const SIMULATED_TRACKS: readonly SimulatedTrack[] = [
   {
     id: "trk-1",
+    title: "Timeless",
+    artist: "The Weeknd",
+    album: "Hurry Up Tomorrow",
+    durationSec: 256,
+    accentFrom: "#d97706",
+    accentTo: "#451a03",
+  },
+  {
+    id: "trk-2",
     title: "Midnight Telemetry",
     artist: "VORTEX Synth Lab",
     album: "Horizon Zero",
     durationSec: 214,
-    accentFrom: "#3b82f6",
-    accentTo: "#22d3ee",
+    accentFrom: "#F58220",
+    accentTo: "#27272a",
   },
   {
-    id: "trk-2",
+    id: "trk-3",
     title: "Obsidian Drift",
     artist: "Neon Meridian",
     album: "Glass Canopy",
     durationSec: 188,
-    accentFrom: "#6366f1",
-    accentTo: "#06b6d4",
-  },
-  {
-    id: "trk-3",
-    title: "Orbital Pulse",
-    artist: "Kinetix Collective",
-    album: "Low Orbit",
-    durationSec: 242,
-    accentFrom: "#0ea5e9",
-    accentTo: "#38bdf8",
+    accentFrom: "#78350f",
+    accentTo: "#18181b",
   },
 ];
 
 export const AUDIO_OUTPUTS = [
-  "Speakers (Realtek Audio)",
-  "Headphones (VORTEX BT)",
-  "HDMI Display Output",
+  "Headphones",
+  "Speakers (Realtek)",
+  "HDMI Display",
 ] as const;
 
 const INITIAL_MIXER_APPS: SimulatedMixerApp[] = [
-  { id: "spotify", name: "Spotify", volume: 78, muted: false, accent: "#22c55e" },
-  { id: "chrome", name: "Chrome", volume: 54, muted: false, accent: "#3b82f6" },
-  { id: "discord", name: "Discord", volume: 90, muted: false, accent: "#818cf8" },
+  { id: "spotify", name: "Spotify", volume: 80, muted: false },
+  { id: "chrome", name: "Chrome", volume: 55, muted: false },
+  { id: "discord", name: "Discord", volume: 100, muted: false },
 ];
 
 const INITIAL_CLIPBOARD_ITEMS: SimulatedClipboardItem[] = [
   {
     id: "clip-1",
     type: "Text",
-    title: "Release note snippet",
-    preview: "VORTEX 0.2B multi-view island ready for verification.",
-    meta: "54 chars · 2m ago",
-    starred: true,
+    title: "Meeting note",
+    preview: "Meeting moved to noon, same room.",
+    meta: "6 words",
+    timestamp: "Just now",
+    starred: false,
   },
   {
     id: "clip-2",
     type: "Links",
-    title: "Tauri v2 Docs",
-    preview: "https://v2.tauri.app/reference/javascript/api/",
-    meta: "v2.tauri.app · 5m ago",
+    title: "github.com",
+    preview: "/releases",
+    meta: "github.com",
+    timestamp: "6 min ago",
     starred: false,
   },
   {
     id: "clip-3",
-    type: "Colors",
-    title: "Electric Cyan",
-    preview: "#22D3EE",
-    meta: "RGB(34, 211, 238)",
-    hex: "#22D3EE",
-    starred: true,
+    type: "Images",
+    title: "2000 × 2000",
+    preview: "2000 × 2000",
+    meta: "PNG",
+    timestamp: "12 min ago",
+    starred: false,
   },
   {
     id: "clip-4",
-    type: "Images",
-    title: "island-mockup.png",
-    preview: "1920 × 1080 px",
-    meta: "PNG · 412 KB",
-    starred: false,
+    type: "Colors",
+    title: "#FF9F43",
+    preview: "#FF9F43",
+    meta: "RGB(255, 159, 67)",
+    timestamp: "2 min ago",
+    hex: "#FF9F43",
+    starred: true,
   },
   {
     id: "clip-5",
     type: "Colors",
-    title: "Graphite Surface",
-    preview: "#0A0D14",
-    meta: "RGB(10, 13, 20)",
-    hex: "#0A0D14",
+    title: "#2F5BFF",
+    preview: "#2F5BFF",
+    meta: "RGB(47, 91, 255)",
+    timestamp: "18 min ago",
+    hex: "#2F5BFF",
+    starred: false,
+  },
+  {
+    id: "clip-6",
+    type: "Colors",
+    title: "#30D158",
+    preview: "#30D158",
+    meta: "RGB(48, 209, 88)",
+    timestamp: "1 hr ago",
+    hex: "#30D158",
     starred: false,
   },
 ];
 
 interface WidgetsStoreState {
-  // Countdown Timer (working)
   timerUnit: TimerUnit;
   timerDurationSeconds: number;
   timerRemainingSeconds: number;
@@ -130,7 +145,6 @@ interface WidgetsStoreState {
   resetTimer: () => void;
   tickTimer: () => void;
 
-  // Stopwatch (working)
   stopwatchRunning: boolean;
   stopwatchElapsedMs: number;
   stopwatchStartedAt: number | null;
@@ -140,7 +154,9 @@ interface WidgetsStoreState {
   resetStopwatch: () => void;
   syncStopwatch: (now?: number) => void;
 
-  // Simulated Media
+  liveMedia: LiveMediaSession | null;
+  liveMediaSyncedAt: number;
+  setLiveMedia: (session: LiveMediaSession | null) => void;
   mediaTrackIndex: number;
   mediaPlaying: boolean;
   mediaProgressSec: number;
@@ -149,7 +165,6 @@ interface WidgetsStoreState {
   prevMediaTrack: () => void;
   seekMedia: (sec: number) => void;
 
-  // Simulated Sound
   masterVolume: number;
   masterMuted: boolean;
   audioOutput: string;
@@ -157,12 +172,10 @@ interface WidgetsStoreState {
   toggleMasterMuted: () => void;
   setAudioOutput: (device: string) => void;
 
-  // Simulated Mixer
   mixerApps: SimulatedMixerApp[];
   setAppVolume: (id: string, volume: number) => void;
   toggleAppMuted: (id: string) => void;
 
-  // Simulated Clipboard
   clipboardCategory: ClipboardCategory;
   clipboardItems: SimulatedClipboardItem[];
   setClipboardCategory: (category: ClipboardCategory) => void;
@@ -175,8 +188,8 @@ interface WidgetsStoreState {
 function defaultState() {
   return {
     timerUnit: "minutes" as TimerUnit,
-    timerDurationSeconds: 5 * 60,
-    timerRemainingSeconds: 5 * 60,
+    timerDurationSeconds: 15 * 60,
+    timerRemainingSeconds: 15 * 60,
     timerRunning: false,
 
     stopwatchRunning: false,
@@ -184,11 +197,13 @@ function defaultState() {
     stopwatchStartedAt: null as number | null,
     stopwatchAccumulatedMs: 0,
 
+    liveMedia: null as LiveMediaSession | null,
+    liveMediaSyncedAt: Date.now(),
     mediaTrackIndex: 0,
     mediaPlaying: true,
-    mediaProgressSec: 74,
+    mediaProgressSec: 85,
 
-    masterVolume: 68,
+    masterVolume: 64,
     masterMuted: false,
     audioOutput: AUDIO_OUTPUTS[0] as string,
 
@@ -205,7 +220,7 @@ export const useWidgetsStore = create<WidgetsStoreState>((set) => ({
   setTimerUnit: (unit) =>
     set((state) => {
       if (state.timerRunning) return { timerUnit: unit };
-      const defaultSecs = unit === "minutes" ? 5 * 60 : 30;
+      const defaultSecs = unit === "minutes" ? 15 * 60 : 30;
       return {
         timerUnit: unit,
         timerDurationSeconds: defaultSecs,
@@ -215,7 +230,8 @@ export const useWidgetsStore = create<WidgetsStoreState>((set) => ({
 
   setTimerSliderValue: (value) =>
     set((state) => {
-      const clamped = Math.max(1, Math.min(60, Math.round(value)));
+      const maxVal = state.timerUnit === "minutes" ? 30 : 60;
+      const clamped = Math.max(1, Math.min(maxVal, Math.round(value)));
       const seconds = state.timerUnit === "minutes" ? clamped * 60 : clamped;
       return {
         timerDurationSeconds: seconds,
@@ -253,7 +269,8 @@ export const useWidgetsStore = create<WidgetsStoreState>((set) => ({
   toggleStopwatch: (now = Date.now()) =>
     set((state) => {
       if (state.stopwatchRunning) {
-        const delta = state.stopwatchStartedAt !== null ? Math.max(0, now - state.stopwatchStartedAt) : 0;
+        const delta =
+          state.stopwatchStartedAt !== null ? Math.max(0, now - state.stopwatchStartedAt) : 0;
         const total = state.stopwatchAccumulatedMs + delta;
         return {
           stopwatchRunning: false,
@@ -271,7 +288,8 @@ export const useWidgetsStore = create<WidgetsStoreState>((set) => ({
   pauseStopwatch: (now = Date.now()) =>
     set((state) => {
       if (!state.stopwatchRunning) return state;
-      const delta = state.stopwatchStartedAt !== null ? Math.max(0, now - state.stopwatchStartedAt) : 0;
+      const delta =
+        state.stopwatchStartedAt !== null ? Math.max(0, now - state.stopwatchStartedAt) : 0;
       const total = state.stopwatchAccumulatedMs + delta;
       return {
         stopwatchRunning: false,
@@ -294,6 +312,25 @@ export const useWidgetsStore = create<WidgetsStoreState>((set) => ({
       if (!state.stopwatchRunning || state.stopwatchStartedAt === null) return state;
       const elapsed = state.stopwatchAccumulatedMs + Math.max(0, now - state.stopwatchStartedAt);
       return { stopwatchElapsedMs: elapsed };
+    }),
+
+  setLiveMedia: (liveMedia) =>
+    set((state) => {
+      if (!liveMedia) {
+        return { liveMedia: null, liveMediaSyncedAt: Date.now() };
+      }
+      const prev = state.liveMedia;
+      const changedCheckpoint =
+        !prev ||
+        prev.title !== liveMedia.title ||
+        prev.artist !== liveMedia.artist ||
+        prev.is_playing !== liveMedia.is_playing ||
+        prev.position_sec !== liveMedia.position_sec;
+
+      return {
+        liveMedia,
+        liveMediaSyncedAt: changedCheckpoint ? Date.now() : state.liveMediaSyncedAt,
+      };
     }),
 
   toggleMediaPlaying: () => set((state) => ({ mediaPlaying: !state.mediaPlaying })),

@@ -6,11 +6,13 @@ import {
   useInteractionStore,
 } from "../../../stores/useInteractionStore";
 import {
+  BUMP_DIMENSIONS,
   COMPACT_DIMENSIONS,
   useIslandStore,
   type IslandDimensions,
 } from "../../../stores/useIslandStore";
 import { useWidgetsStore } from "../../../stores/useWidgetsStore";
+import type { DockMode } from "../../../types/island";
 import { ANIMATION_TIMINGS } from "../animations/animationConfig";
 import {
   applyHidePolicyToCoordinator,
@@ -37,6 +39,9 @@ import {
 } from "./islandStateMachine";
 import { TransitionController } from "./transitionController";
 
+export const DETACH_DRAG_THRESHOLD_PX = 28;
+export const SNAP_TOP_THRESHOLD_PX = 18;
+
 function currentSnapshot(): StateMachineSnapshot {
   const s = useIslandStore.getState();
   return {
@@ -54,6 +59,7 @@ function activeExpandedDimensions(): IslandDimensions {
 }
 
 function dimensionsForState(state: IslandPresentationState): IslandDimensions {
+  if (state === "HIDDEN") return BUMP_DIMENSIONS;
   return state === "EXPANDED" ? activeExpandedDimensions() : COMPACT_DIMENSIONS;
 }
 
@@ -71,11 +77,9 @@ class IslandInteractionEngine {
     const interaction = useInteractionStore.getState();
     const events = useEventStore.getState();
 
-    // Pinned state completely disables automatic dismissal
     if (island.currentState === "PINNED") return;
     if (island.currentState === "HIDDEN" || island.currentState === "DISMISSING") return;
 
-    // Never auto-collapse or auto-dismiss while user is actively interacting or hovering in EXPANDED
     if (
       island.currentState === "EXPANDED" &&
       (interaction.isHovered || interaction.isInteracting)
@@ -83,7 +87,6 @@ class IslandInteractionEngine {
       return;
     }
 
-    // Active event auto-dismissal (CRITICAL events have undefined autoDismissMs -> never auto-dismissed)
     if (events.activeEvent && typeof events.activeEvent.autoDismissMs === "number") {
       const delay = events.activeEvent.autoDismissMs;
       this.controller.scheduleAutoDismiss(delay, () => {
@@ -92,7 +95,6 @@ class IslandInteractionEngine {
       return;
     }
 
-    // Optional compact visibility policy auto-dismissal
     if (
       island.currentState === "COMPACT" &&
       !interaction.isHovered &&
@@ -105,6 +107,7 @@ class IslandInteractionEngine {
   }
 
   private async syncNativeDimensions(target: IslandDimensions): Promise<boolean> {
+    this.controller.clearNativeShrink();
     const current = useIslandStore.getState().dimensions;
     if (current.width === target.width && current.height === target.height) {
       return true;
@@ -121,6 +124,17 @@ class IslandInteractionEngine {
       useIslandStore.getState()._setError(String(err));
       return false;
     }
+  }
+
+  /**
+   * Shrinks the native window after the Motion spring contraction completes so
+   * the collapsing animation is never clipped by an early window resize.
+   */
+  private scheduleNativeDimensionShrink(target: IslandDimensions): void {
+    const delay = this.isReducedMotion() ? 0 : ANIMATION_TIMINGS.resizeMs;
+    this.controller.scheduleNativeShrink(delay, () => {
+      void this.syncNativeDimensions(target);
+    });
   }
 
   private applyTransition(
@@ -144,8 +158,16 @@ class IslandInteractionEngine {
   async initialize(): Promise<void> {
     try {
       const status = await windowService.getIslandStatus();
-      const current = useIslandStore.getState().currentState;
-      const preserveVisible = status.visible && current !== "HIDDEN" && current !== "DISMISSING";
+      const state = useIslandStore.getState();
+      // Never clobber an explicit transition that already occurred while getIslandStatus() was in flight.
+      if (state.transitionReason !== "init") {
+        useIslandStore.setState({ initialized: true, alwaysOnTop: status.always_on_top });
+        return;
+      }
+
+      const current = state.currentState;
+      const preserveVisible =
+        status.visible && current !== "HIDDEN" && current !== "DISMISSING";
       const nextState: IslandPresentationState = preserveVisible
         ? current
         : status.visible
@@ -154,6 +176,9 @@ class IslandInteractionEngine {
 
       useIslandStore.getState()._setNativeStatus({
         ...status,
+        dock_mode: preserveVisible
+          ? useIslandStore.getState().dockMode
+          : status.dock_mode ?? (status.visible ? "NOTCH" : "BUMP"),
         width: preserveVisible ? dimensionsForState(nextState).width : status.width,
         height: preserveVisible ? dimensionsForState(nextState).height : status.height,
       });
@@ -184,10 +209,12 @@ class IslandInteractionEngine {
       return true;
     }
 
-    // Interrupt pending dismissal if currently dismissing
     this.controller.clearDismissal();
 
     const prevSnapshot = currentSnapshot();
+    const prevDockMode = useIslandStore.getState().dockMode;
+    const prevDims = useIslandStore.getState().dimensions;
+
     const targetDims = dimensionsForState(destination);
     const resized = await this.syncNativeDimensions(targetDims);
     if (!resized) return false;
@@ -196,12 +223,18 @@ class IslandInteractionEngine {
       return false;
     }
 
+    if (prevDockMode === "BUMP") {
+      useIslandStore.getState()._setDockMode("NOTCH", null);
+    }
+
     try {
       await windowService.showIsland();
     } catch (err) {
       useIslandStore
         .getState()
         ._applySnapshot(prevSnapshot, isVisibleState(prevSnapshot.currentState));
+      useIslandStore.getState()._setDockMode(prevDockMode);
+      useIslandStore.getState()._setDimensions(prevDims);
       useIslandStore.getState()._setError(String(err));
       return false;
     }
@@ -215,6 +248,10 @@ class IslandInteractionEngine {
     });
 
     return true;
+  }
+
+  async wakeFromBump(): Promise<boolean> {
+    return this.showIsland("user_show", "COMPACT");
   }
 
   completeAppearance(): boolean {
@@ -257,10 +294,15 @@ class IslandInteractionEngine {
     if (island.currentState !== "DISMISSING") return false;
 
     const prevSnapshot = currentSnapshot();
+    const prevDockMode = island.dockMode;
+    const prevDims = island.dimensions;
+
     const ok = this.applyTransition("HIDDEN", "animation_complete");
     if (!ok) return false;
 
-    await this.syncNativeDimensions(COMPACT_DIMENSIONS);
+    // Transition to 120x8 BUMP mode flush at y = 0
+    useIslandStore.getState()._setDockMode("BUMP", null);
+    useIslandStore.getState()._setDimensions(BUMP_DIMENSIONS);
 
     try {
       await windowService.hideIsland();
@@ -268,6 +310,8 @@ class IslandInteractionEngine {
       useIslandStore
         .getState()
         ._applySnapshot(prevSnapshot, isVisibleState(prevSnapshot.currentState));
+      useIslandStore.getState()._setDockMode(prevDockMode);
+      useIslandStore.getState()._setDimensions(prevDims);
       useIslandStore.getState()._setError(String(err));
       return false;
     }
@@ -282,6 +326,62 @@ class IslandInteractionEngine {
     useInteractionStore.getState()._setInteracting(false);
 
     return true;
+  }
+
+  async detachToFloating(x: number, y: number): Promise<boolean> {
+    const safeY = Math.max(SNAP_TOP_THRESHOLD_PX + 1, Math.round(y));
+    const safeX = Math.round(x);
+    try {
+      await windowService.moveIsland(safeX, safeY);
+      useIslandStore.getState()._setDockMode("FLOATING", { x: safeX, y: safeY });
+      useIslandStore.getState()._setError(null);
+      return true;
+    } catch (err) {
+      useIslandStore.getState()._setError(String(err));
+      return false;
+    }
+  }
+
+  async snapToNotch(x?: number): Promise<boolean> {
+    try {
+      await windowService.setDockMode("NOTCH", x !== undefined ? Math.round(x) : undefined);
+      useIslandStore.getState()._setDockMode("NOTCH", null);
+      useIslandStore.getState()._setError(null);
+      return true;
+    } catch (err) {
+      useIslandStore.getState()._setError(String(err));
+      return false;
+    }
+  }
+
+  async handleDragMove(
+    startDockMode: DockMode,
+    deltaY: number,
+    nextX: number,
+    nextY: number,
+  ): Promise<DockMode> {
+    const currentDock = useIslandStore.getState().dockMode;
+
+    if (currentDock === "NOTCH" || startDockMode === "NOTCH") {
+      if (currentDock === "NOTCH" && deltaY > DETACH_DRAG_THRESHOLD_PX) {
+        await this.detachToFloating(nextX, Math.max(DETACH_DRAG_THRESHOLD_PX + 1, nextY));
+        return useIslandStore.getState().dockMode;
+      }
+      if (currentDock === "NOTCH") {
+        // Allow smooth side-to-side positioning along y = 0 while docked in NOTCH mode
+        await this.snapToNotch(nextX);
+        return "NOTCH";
+      }
+    }
+
+    // Currently FLOATING: snap back to NOTCH at current horizontal X when dragged within 18px of top edge
+    if (nextY <= SNAP_TOP_THRESHOLD_PX) {
+      await this.snapToNotch(nextX);
+      return useIslandStore.getState().dockMode;
+    }
+
+    await this.detachToFloating(nextX, nextY);
+    return useIslandStore.getState().dockMode;
   }
 
   async expandIsland(reason: TransitionReason = "user_expand"): Promise<boolean> {
@@ -314,9 +414,20 @@ class IslandInteractionEngine {
     useExpandedViewStore.getState()._setActiveView(viewId, direction);
 
     if (useIslandStore.getState().currentState === "EXPANDED") {
+      const prevDims = useIslandStore.getState().dimensions;
       const targetDims = getDimensionsForView(viewId);
-      const resized = await this.syncNativeDimensions(targetDims);
-      if (!resized) return false;
+      const isShrinking =
+        targetDims.width < prevDims.width || targetDims.height < prevDims.height;
+
+      if (isShrinking && !this.isReducedMotion()) {
+        useIslandStore.getState()._setDimensions(targetDims);
+        this.controller.scheduleNativeShrink(ANIMATION_TIMINGS.resizeMs, () => {
+          void windowService.resizeIsland(targetDims.width, targetDims.height);
+        });
+      } else {
+        const resized = await this.syncNativeDimensions(targetDims);
+        if (!resized) return false;
+      }
     }
 
     return true;
@@ -340,7 +451,7 @@ class IslandInteractionEngine {
     const ok = this.applyTransition("COMPACT", reason);
     if (!ok) return false;
 
-    await this.syncNativeDimensions(COMPACT_DIMENSIONS);
+    this.scheduleNativeDimensionShrink(COMPACT_DIMENSIONS);
     useInteractionStore.getState()._setInteracting(false);
     this.refreshAutoDismissTimer();
     return true;
@@ -360,7 +471,7 @@ class IslandInteractionEngine {
     const ok = this.applyTransition("PINNED", reason);
     if (!ok) return false;
 
-    await this.syncNativeDimensions(COMPACT_DIMENSIONS);
+    this.scheduleNativeDimensionShrink(COMPACT_DIMENSIONS);
     return true;
   }
 
@@ -423,12 +534,18 @@ class IslandInteractionEngine {
     this.refreshAutoDismissTimer();
   }
 
-  syncFromNativeVisibility(visible: boolean, alwaysOnTop: boolean): void {
+  syncFromNativeVisibility(
+    visible: boolean,
+    alwaysOnTop: boolean,
+    dockMode?: DockMode,
+  ): void {
     const island = useIslandStore.getState();
     useIslandStore.setState({ alwaysOnTop });
 
     if (visible && island.currentState === "HIDDEN") {
       this.controller.clearDismissal();
+      useIslandStore.getState()._setDockMode(dockMode ?? "NOTCH");
+      useIslandStore.getState()._setDimensions(COMPACT_DIMENSIONS);
       if (this.applyTransition("APPEARING", "native_sync", "COMPACT")) {
         const delay = this.isReducedMotion() ? 0 : ANIMATION_TIMINGS.appearMs;
         this.controller.scheduleAppearance(delay, () => {
@@ -437,6 +554,8 @@ class IslandInteractionEngine {
       }
     } else if (!visible && island.currentState !== "HIDDEN") {
       this.controller.clearAll();
+      useIslandStore.getState()._setDockMode(dockMode ?? "BUMP", null);
+      useIslandStore.getState()._setDimensions(BUMP_DIMENSIONS);
       const snap = createInitialMachineSnapshot("HIDDEN");
       useIslandStore.getState()._applySnapshot(
         {
@@ -480,12 +599,18 @@ class IslandInteractionEngine {
     this.controller.clearAll();
   }
 
-  resetForTest(initialState: IslandPresentationState = "COMPACT"): void {
+  resetForTest(
+    initialState: IslandPresentationState = "COMPACT",
+    initialDockMode?: DockMode,
+  ): void {
     this.controller.clearAll();
     useExpandedViewStore.getState()._reset();
     useWidgetsStore.getState()._reset();
+    const resolvedDock: DockMode =
+      initialDockMode ?? (initialState === "HIDDEN" ? "BUMP" : "NOTCH");
     const snap = createInitialMachineSnapshot(initialState);
     useIslandStore.getState()._applySnapshot(snap, isVisibleState(initialState));
+    useIslandStore.getState()._setDockMode(resolvedDock, null);
     useIslandStore.getState()._setDimensions(dimensionsForState(initialState));
     useIslandStore.getState()._setError(null);
     useEventStore.getState()._reset();

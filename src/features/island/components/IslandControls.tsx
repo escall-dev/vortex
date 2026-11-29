@@ -12,28 +12,28 @@ export function IslandControls({
   onCollapse,
 }: IslandControlsProps) {
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center gap-1">
       <button
         type="button"
         onClick={onTogglePin}
         aria-label={isPinned ? "Unpin island" : "Pin island"}
         title={isPinned ? "Unpin island" : "Pin island"}
-        className={`flex h-7 w-7 items-center justify-center rounded-full border transition-colors ${
+        className={`flex h-5 w-5 items-center justify-center rounded-full transition-colors ${
           isPinned
-            ? "border-cyan-400/60 bg-cyan-400/20 text-cyan-200 shadow-[0_0_10px_rgba(34,211,238,0.35)]"
-            : "border-white/10 bg-white/[0.04] text-slate-300 hover:border-blue-400/40 hover:bg-blue-500/15 hover:text-cyan-200"
+            ? "bg-[#3A2210] text-[#F58220]"
+            : "bg-white/[0.06] text-[#8E8E93] hover:bg-white/15 hover:text-white"
         }`}
       >
-        {isPinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+        {isPinned ? <PinOff className="h-3 w-3" /> : <Pin className="h-3 w-3" />}
       </button>
       <button
         type="button"
         onClick={onCollapse}
         aria-label="Collapse island"
         title="Collapse (Esc)"
-        className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-slate-300 transition-colors hover:border-blue-400/40 hover:bg-blue-500/15 hover:text-slate-100"
+        className="flex h-5 w-5 items-center justify-center rounded-full bg-white/[0.06] text-[#8E8E93] transition-colors hover:bg-white/15 hover:text-white"
       >
-        <ChevronUp className="h-3.5 w-3.5" />
+        <ChevronUp className="h-3 w-3" />
       </button>
     </div>
   );

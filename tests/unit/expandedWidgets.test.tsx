@@ -99,7 +99,7 @@ describe("Phase 02B Multi-View Switcher, Dynamic Resizing & Interactive Widgets"
     useWidgetsStore.getState()._reset();
 
     render(<TimerView />);
-    expect(screen.getByTestId("timer-readout")).toHaveTextContent("05:00");
+    expect(screen.getByTestId("timer-readout")).toHaveTextContent("15:00");
 
     // Switch to Seconds mode (defaults to 30s)
     fireEvent.click(screen.getByRole("button", { name: "Seconds" }));
@@ -162,7 +162,7 @@ describe("Phase 02B Multi-View Switcher, Dynamic Resizing & Interactive Widgets"
     useWidgetsStore.getState()._reset();
     render(<ClipboardView />);
     fireEvent.click(screen.getByRole("button", { name: "Colors" }));
-    expect(screen.getByText("#22D3EE")).toBeInTheDocument();
+    expect(screen.getByText("#FF9F43")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Clear clipboard history" }));
     expect(screen.getByText("No clipboard items in Colors")).toBeInTheDocument();

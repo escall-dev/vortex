@@ -1,7 +1,7 @@
 use tauri::AppHandle;
 
 use crate::services::window_manager;
-use crate::state::IslandStatus;
+use crate::state::{DockMode, IslandStatus};
 
 #[tauri::command]
 pub fn show_island(app: AppHandle) -> Result<(), String> {
@@ -31,6 +31,21 @@ pub fn recenter_island(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub fn resize_island(app: AppHandle, width: f64, height: f64) -> Result<IslandStatus, String> {
     window_manager::resize(&app, width, height)
+}
+
+#[tauri::command]
+pub fn move_island(app: AppHandle, x: f64, y: f64) -> Result<IslandStatus, String> {
+    window_manager::move_island(&app, x, y)
+}
+
+#[tauri::command]
+pub fn set_dock_mode(
+    app: AppHandle,
+    dock_mode: DockMode,
+    x: Option<f64>,
+    y: Option<f64>,
+) -> Result<IslandStatus, String> {
+    window_manager::set_dock_mode(&app, dock_mode, x, y)
 }
 
 #[tauri::command]

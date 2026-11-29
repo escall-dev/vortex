@@ -1,3 +1,4 @@
+pub mod media;
 pub mod positioning;
 pub mod shortcut;
 pub mod tray;

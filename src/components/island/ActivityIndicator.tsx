@@ -21,7 +21,7 @@ export function ActivityIndicator({ mode, active }: ActivityIndicatorProps) {
       aria-label={`Simulated activity: ${mode.toLowerCase()}`}
     >
       <motion.span
-        className="mr-1.5 h-2 w-2 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.85)]"
+        className="mr-1 h-1.5 w-1.5 rounded-full bg-[#F58220]"
         animate={
           active
             ? { opacity: [0.65, 1, 0.65], scale: [0.92, 1.08, 0.92] }
@@ -32,7 +32,7 @@ export function ActivityIndicator({ mode, active }: ActivityIndicatorProps) {
       {heights.map((height, idx) => (
         <motion.span
           key={idx}
-          className="w-[2.5px] rounded-full bg-gradient-to-t from-blue-500 to-cyan-300"
+          className="w-[2px] rounded-full bg-white/80"
           animate={
             active
               ? { height: [Math.max(4, height - 4), height, Math.max(4, height - 4)] }

@@ -1,28 +1,101 @@
-import { Pin } from "lucide-react";
+import { Disc3, Pin } from "lucide-react";
+import { motion } from "motion/react";
+import { useRef, type PointerEvent } from "react";
 import type { IslandEvent } from "../../features/island/events/eventTypes";
-import type { SimulatedActivity } from "../../types/island";
-import { ActivityIndicator } from "./ActivityIndicator";
+import { SIMULATED_TRACKS, useWidgetsStore } from "../../stores/useWidgetsStore";
+import type { DockMode, SimulatedActivity } from "../../types/island";
 
 interface CompactViewProps {
   time: string;
   activity: SimulatedActivity;
   active: boolean;
   isPinned?: boolean;
+  dockMode?: DockMode;
   activeEvent?: IslandEvent | null;
   onExpand?: () => void;
   onTogglePin?: () => void;
+  onDragMove?: (startDockMode: DockMode, deltaY: number, nextX: number, nextY: number) => void;
 }
+
+const VISUALIZER_BARS = [6, 12, 9, 13] as const;
 
 export function CompactView({
   time,
-  activity,
   active,
   isPinned = false,
-  activeEvent = null,
+  dockMode = "NOTCH",
   onExpand,
   onTogglePin,
+  onDragMove,
 }: CompactViewProps) {
-  const statusText = activeEvent ? activeEvent.title : activity.label;
+  const liveMedia = useWidgetsStore((s) => s.liveMedia);
+  const trackIndex = useWidgetsStore((s) => s.mediaTrackIndex);
+  const simPlaying = useWidgetsStore((s) => s.mediaPlaying);
+  const track = SIMULATED_TRACKS[trackIndex];
+  const isPlaying = liveMedia ? liveMedia.is_playing : simPlaying;
+
+  const dragRef = useRef<{
+    pointerId: number;
+    moved: boolean;
+    startScreenX: number;
+    startScreenY: number;
+    startWinX: number;
+    startWinY: number;
+    startDockMode: DockMode;
+  } | null>(null);
+
+  const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    if ((e.target as HTMLElement | null)?.closest("button")) return;
+
+    dragRef.current = {
+      pointerId: e.pointerId,
+      moved: false,
+      startScreenX: e.screenX,
+      startScreenY: e.screenY,
+      startWinX: window.screenX || 836,
+      startWinY: window.screenY || 0,
+      startDockMode: dockMode,
+    };
+
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // jsdom / unsupported environments
+    }
+  };
+
+  const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+
+    if ((e.buttons & 1) === 0) {
+      dragRef.current = null;
+      return;
+    }
+
+    const dx = e.screenX - drag.startScreenX;
+    const dy = e.screenY - drag.startScreenY;
+    if (Math.hypot(dx, dy) > 6) {
+      drag.moved = true;
+      onDragMove?.(drag.startDockMode, dy, drag.startWinX + dx, drag.startWinY + dy);
+    }
+  };
+
+  const endDrag = (e: PointerEvent<HTMLDivElement>, allowClick: boolean) => {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    try {
+      if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // ignore
+    }
+    if (allowClick && drag && !drag.moved) {
+      onExpand?.();
+    }
+  };
 
   return (
     <div
@@ -30,40 +103,51 @@ export function CompactView({
       tabIndex={0}
       aria-label="Expand VORTEX Dynamic Island"
       aria-expanded={false}
-      onClick={onExpand}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={(e) => endDrag(e, true)}
+      onPointerCancel={(e) => endDrag(e, false)}
+      onLostPointerCapture={() => {
+        dragRef.current = null;
+      }}
+      onClick={(e) => {
+        if (e.detail === 0 && !dragRef.current) {
+          onExpand?.();
+        }
+      }}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           onExpand?.();
         }
       }}
-      className="flex h-full w-full cursor-pointer items-center justify-between px-4 transition-colors hover:bg-white/[0.02]"
+      className="flex h-full w-full cursor-pointer items-center justify-between px-3"
     >
-      {/* Left: VORTEX branding */}
-      <div className="flex items-center gap-2.5">
-        <div className="relative flex h-7 w-7 items-center justify-center rounded-full border border-blue-400/35 bg-gradient-to-br from-blue-500/25 via-cyan-500/10 to-transparent shadow-[0_0_12px_rgba(59,130,246,0.3)]">
-          <div className="h-2.5 w-2.5 rotate-45 rounded-[3px] bg-gradient-to-tr from-blue-500 to-cyan-300 shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
+      {/* Far Left: Compact Album Artwork Thumbnail */}
+      {liveMedia?.thumbnail_data_url ? (
+        <img
+          src={liveMedia.thumbnail_data_url}
+          alt={liveMedia.title}
+          aria-label="Album artwork thumbnail"
+          className="h-5 w-5 shrink-0 rounded-[5px] object-cover"
+        />
+      ) : (
+        <div
+          aria-label="Album artwork thumbnail"
+          className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px]"
+          style={{
+            background: `linear-gradient(135deg, ${track.accentFrom}, ${track.accentTo})`,
+          }}
+        >
+          <Disc3 className="h-3 w-3 text-black/85" />
         </div>
-        <div className="flex flex-col leading-none">
-          <span className="text-[11px] font-semibold tracking-[0.22em] text-slate-100">
-            VORTEX
-          </span>
-          <span className="mt-0.5 text-[9px] font-medium tracking-[0.14em] text-cyan-300/75">
-            {isPinned ? "PINNED" : "ISLAND"}
-          </span>
-        </div>
-      </div>
+      )}
 
-      {/* Center: Simulated Activity Indicator + Compact Status */}
-      <div className="flex max-w-[165px] items-center gap-2 rounded-full border border-white/[0.06] bg-white/[0.03] px-3 py-1.5">
-        <ActivityIndicator mode={activity.mode} active={active} />
-        <span className="truncate text-[10px] font-medium tracking-[0.12em] text-slate-300">
-          {statusText}
-        </span>
-      </div>
+      {/* Screen-reader accessible time without visual clutter */}
+      <span className="sr-only">{time}</span>
 
-      {/* Right: Optional Pin indicator + Current Time */}
-      <div className="flex items-center gap-1.5 pl-1">
+      {/* Far Right: Optional Unpin + Live Audio Visualizer */}
+      <div className="flex items-center gap-1.5">
         {isPinned && onTogglePin && (
           <button
             type="button"
@@ -73,14 +157,34 @@ export function CompactView({
               e.stopPropagation();
               onTogglePin();
             }}
-            className="flex h-5 w-5 items-center justify-center rounded-full border border-cyan-400/50 bg-cyan-400/15 text-cyan-300"
+            className="flex h-4 w-4 items-center justify-center rounded-full bg-[#3A2210] text-[#F58220]"
           >
             <Pin className="h-2.5 w-2.5" />
           </button>
         )}
-        <span className="text-[13px] font-semibold tabular-nums tracking-tight text-slate-100">
-          {time}
-        </span>
+
+        <div
+          className="flex h-4 items-center gap-[2px]"
+          aria-label="Live audio visualizer"
+        >
+          {VISUALIZER_BARS.map((peak, idx) => (
+            <motion.span
+              key={idx}
+              className="w-[2px] rounded-full bg-[#F58220]"
+              animate={
+                active && isPlaying
+                  ? { height: [3, peak, 4, Math.max(4, peak - 4), 3] }
+                  : { height: 3 }
+              }
+              transition={{
+                duration: 0.95 + idx * 0.14,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
+              style={{ height: 3 }}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from "motion/react";
-import { useRef, type WheelEvent } from "react";
+import { useRef, type PointerEvent, type WheelEvent } from "react";
+import type { DockMode } from "../../../types/island";
 import { getFadeTransition } from "../animations/animationConfig";
 import type { IslandPresentationState } from "../engine/islandStateMachine";
 import type { EventPriority, IslandEvent } from "../events/eventTypes";
@@ -12,16 +13,13 @@ import { NotificationsView } from "../views/NotificationsView";
 import { SoundView } from "../views/SoundView";
 import { StopwatchView } from "../views/StopwatchView";
 import { TimerView } from "../views/TimerView";
-import {
-  EXPANDED_VIEWS,
-  getExpandedView,
-  type ExpandedViewId,
-} from "../views/viewRegistry";
+import { EXPANDED_VIEWS, type ExpandedViewId } from "../views/viewRegistry";
 import { IslandControls } from "./IslandControls";
 
 interface ExpandedViewProps {
   time: string;
   machineState: IslandPresentationState;
+  dockMode: DockMode;
   activeViewId: ExpandedViewId;
   viewDirection: 1 | -1;
   activeEvent: IslandEvent | null;
@@ -34,13 +32,14 @@ interface ExpandedViewProps {
   onSelectView: (viewId: ExpandedViewId) => void;
   onNextView: () => void;
   onPrevView: () => void;
+  onDragMove: (startDockMode: DockMode, deltaY: number, nextX: number, nextY: number) => void;
 }
 
 const WHEEL_COOLDOWN_MS = 160;
 
 export function ExpandedView({
-  time,
   machineState,
+  dockMode,
   activeViewId,
   viewDirection,
   activeEvent,
@@ -53,10 +52,69 @@ export function ExpandedView({
   onSelectView,
   onNextView,
   onPrevView,
+  onDragMove,
 }: ExpandedViewProps) {
   const isPinned = machineState === "PINNED";
-  const activeDef = getExpandedView(activeViewId);
   const lastWheelRef = useRef<number>(0);
+
+  const dragRef = useRef<{
+    pointerId: number;
+    moved: boolean;
+    startScreenX: number;
+    startScreenY: number;
+    startWinX: number;
+    startWinY: number;
+    startDockMode: DockMode;
+  } | null>(null);
+
+  const handleHeaderPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    if ((e.target as HTMLElement | null)?.closest("button, input, select")) return;
+    dragRef.current = {
+      pointerId: e.pointerId,
+      moved: false,
+      startScreenX: e.screenX,
+      startScreenY: e.screenY,
+      startWinX: window.screenX || 740,
+      startWinY: window.screenY || 0,
+      startDockMode: dockMode,
+    };
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore in jsdom
+    }
+  };
+
+  const handleHeaderPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    if ((e.buttons & 1) === 0) {
+      dragRef.current = null;
+      return;
+    }
+    const dx = e.screenX - drag.startScreenX;
+    const dy = e.screenY - drag.startScreenY;
+    if (Math.hypot(dx, dy) > 6) {
+      drag.moved = true;
+      onDragMove(drag.startDockMode, dy, drag.startWinX + dx, drag.startWinY + dy);
+    }
+  };
+
+  const handleHeaderPointerUp = (e: PointerEvent<HTMLDivElement>, allowCollapse: boolean) => {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    try {
+      if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // ignore
+    }
+    if (allowCollapse && drag && !drag.moved) {
+      onCollapse();
+    }
+  };
 
   const handleWheel = (event: WheelEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement | null;
@@ -114,29 +172,36 @@ export function ExpandedView({
     <div
       onWheel={handleWheel}
       data-active-view={activeViewId}
-      className="flex h-full w-full items-stretch px-3.5 py-2.5"
+      className="flex h-full w-full items-stretch bg-black px-4 py-3"
     >
       {/* Main Content Column */}
-      <div className="flex min-w-0 flex-1 flex-col gap-2 pr-2.5">
-        {/* Compact Header */}
-        <div className="flex shrink-0 items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="flex h-6 w-6 items-center justify-center rounded-full border border-blue-400/40 bg-gradient-to-br from-blue-500/30 via-cyan-500/15 to-transparent">
-              <div className="h-2 w-2 rotate-45 rounded-[2px] bg-gradient-to-tr from-blue-500 to-cyan-300" />
-            </div>
-            <div className="flex items-baseline gap-1.5 leading-none">
-              <span className="text-[10px] font-semibold tracking-[0.2em] text-slate-100">
-                VORTEX
-              </span>
-              <span className="text-[9px] font-medium tracking-[0.12em] text-cyan-300/85">
-                {activeDef.label.toUpperCase()}
-              </span>
-              <span className="text-[9px] tabular-nums text-slate-500">
-                · {time}
-              </span>
-            </div>
-          </div>
-
+      <div className="flex min-w-0 flex-1 flex-col pr-2">
+        {/* Click-to-collapse & Drag Top Bar + Unobtrusive Controls */}
+        <div
+          data-testid="expanded-drag-header"
+          title="Click to collapse or drag to move"
+          onPointerDown={handleHeaderPointerDown}
+          onPointerMove={handleHeaderPointerMove}
+          onPointerUp={(e) => handleHeaderPointerUp(e, true)}
+          onPointerCancel={(e) => handleHeaderPointerUp(e, false)}
+          onLostPointerCapture={() => {
+            dragRef.current = null;
+          }}
+          onClick={(e) => {
+            if (
+              e.detail === 0 &&
+              !dragRef.current &&
+              !(e.target as HTMLElement | null)?.closest("button, input, select")
+            ) {
+              onCollapse();
+            }
+          }}
+          className="-mt-1 mb-1 flex shrink-0 cursor-pointer items-center justify-between py-1 active:cursor-grabbing"
+        >
+          <span
+            aria-hidden="true"
+            className="h-1 w-8 rounded-full bg-white/15"
+          />
           <IslandControls
             isPinned={isPinned}
             onTogglePin={onTogglePin}
@@ -146,26 +211,24 @@ export function ExpandedView({
 
         {/* Animated View Slot */}
         <div className="relative min-h-0 flex-1 overflow-hidden">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={activeViewId}
-              initial={
-                reducedMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, y: viewDirection > 0 ? 10 : -10 }
-              }
-              animate={{ opacity: 1, y: 0 }}
-              exit={
-                reducedMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, y: viewDirection > 0 ? -10 : 10 }
-              }
-              transition={getFadeTransition(reducedMotion)}
-              className="h-full w-full"
-            >
+          {reducedMotion ? (
+            <div key={activeViewId} className="h-full w-full">
               {renderActiveView()}
-            </motion.div>
-          </AnimatePresence>
+            </div>
+          ) : (
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={activeViewId}
+                initial={{ opacity: 0, y: viewDirection > 0 ? 10 : -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: viewDirection > 0 ? -10 : 10 }}
+                transition={getFadeTransition(false)}
+                className="h-full w-full"
+              >
+                {renderActiveView()}
+              </motion.div>
+            </AnimatePresence>
+          )}
         </div>
       </div>
 
@@ -174,7 +237,7 @@ export function ExpandedView({
         role="tablist"
         aria-label="Expanded island views"
         aria-orientation="vertical"
-        className="flex shrink-0 flex-col items-center justify-center gap-1.5 border-l border-white/[0.06] pl-2"
+        className="flex shrink-0 flex-col items-center justify-center gap-1.5 pl-1.5"
       >
         {EXPANDED_VIEWS.map((view) => {
           const isActive = view.id === activeViewId;
@@ -187,10 +250,10 @@ export function ExpandedView({
               aria-label={`Switch to ${view.label}`}
               title={view.label}
               onClick={() => onSelectView(view.id)}
-              className={`w-1.5 rounded-full transition-all duration-200 ${
+              className={`w-[3px] rounded-full transition-all duration-200 ${
                 isActive
-                  ? "h-4 bg-gradient-to-b from-cyan-300 to-blue-500 shadow-[0_0_8px_rgba(34,211,238,0.85)]"
-                  : "h-1.5 bg-white/20 hover:bg-white/45"
+                  ? "h-3.5 bg-white"
+                  : "h-1 bg-white/25 hover:bg-white/55"
               }`}
             />
           );
