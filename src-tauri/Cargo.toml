@@ -40,7 +40,6 @@ windows = { version = "0.62", features = [
     "Win32_NetworkManagement_WiFi",
     "Win32_Networking_NetworkListManager",
     "Win32_System_Com",
-    "Win32_System_Com_StructuredStorage",
     "Win32_System_DataExchange",
     "Win32_System_LibraryLoader",
     "Win32_System_Memory",
@@ -53,3 +52,10 @@ windows = { version = "0.62", features = [
     "Win32_UI_Shell_PropertiesSystem",
     "Win32_UI_WindowsAndMessaging",
 ] }
+
+[profile.release]
+strip = true
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"

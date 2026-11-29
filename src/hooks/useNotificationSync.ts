@@ -6,9 +6,9 @@ const EXPIRATION_PRUNE_INTERVAL_MS = 30_000;
 
 /**
  * Hydrates notification status & history on startup, listens for native
- * `notification://received` Tauri events, and periodically prunes expired items.
+ * `notification://received` Tauri events, and prunes expired items only while visible.
  */
-export function useNotificationSync(): void {
+export function useNotificationSync(visible: boolean): void {
   useEffect(() => {
     void useNotificationStore.getState().hydrateFromNative();
 
@@ -16,13 +16,20 @@ export function useNotificationSync(): void {
       useNotificationStore.getState().receiveNotification(item);
     });
 
+    return () => {
+      unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!visible) return;
+    useNotificationStore.getState().pruneExpired();
     const pruneTimer = window.setInterval(() => {
       useNotificationStore.getState().pruneExpired();
     }, EXPIRATION_PRUNE_INTERVAL_MS);
 
     return () => {
-      unsubscribe();
       window.clearInterval(pruneTimer);
     };
-  }, []);
+  }, [visible]);
 }

@@ -101,7 +101,7 @@ export function App() {
   const activity = useSimulatedActivity(visible);
   useMediaSync(visible);
   useSystemSync();
-  useNotificationSync();
+  useNotificationSync(visible);
   useAudioSync();
   useAiUsageSync();
   useClipboardSync();

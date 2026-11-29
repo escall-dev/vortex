@@ -137,6 +137,7 @@ fn snapshot_signature(s: &AudioSnapshot) -> AudioChangeSignature {
 }
 
 struct AudioMonitorSignal {
+    visible: Mutex<bool>,
     dirty: Mutex<bool>,
     wakeup: Condvar,
     shutdown: AtomicBool,
@@ -145,6 +146,7 @@ struct AudioMonitorSignal {
 impl AudioMonitorSignal {
     fn new() -> Self {
         Self {
+            visible: Mutex::new(true),
             dirty: Mutex::new(true),
             wakeup: Condvar::new(),
             shutdown: AtomicBool::new(false),
@@ -657,6 +659,18 @@ pub fn notify_audio_dirty(app: &AppHandle) {
     state.signal.notify_dirty();
 }
 
+pub fn notify_visibility_change(app: &AppHandle, visible: bool) {
+    let state = app.state::<AudioMonitorState>();
+    let mut vis = match state.signal.visible.lock() {
+        Ok(g) => g,
+        Err(p) => p.into_inner(),
+    };
+    if *vis != visible {
+        *vis = visible;
+        state.signal.wakeup.notify_all();
+    }
+}
+
 pub fn start_audio_monitor(app: &AppHandle) {
     let state = app.state::<AudioMonitorState>();
     let mut slot = match state.worker.lock() {
@@ -680,11 +694,32 @@ pub fn start_audio_monitor(app: &AppHandle) {
                     break;
                 }
 
-                if let Ok(snap) = get_audio_snapshot() {
-                    let sig = snapshot_signature(&snap);
-                    if last_sig.as_ref() != Some(&sig) {
-                        last_sig = Some(sig);
-                        let _ = app_handle.emit(AUDIO_STATE_CHANGED_EVENT, &snap);
+                // Pause background WASAPI polling completely while in BUMP or HIDDEN mode
+                let is_visible = {
+                    let mut vis = match signal.visible.lock() {
+                        Ok(g) => g,
+                        Err(p) => p.into_inner(),
+                    };
+                    while !*vis && !signal.shutdown.load(Ordering::Acquire) {
+                        vis = match signal.wakeup.wait(vis) {
+                            Ok(g) => g,
+                            Err(p) => p.into_inner(),
+                        };
+                    }
+                    *vis
+                };
+
+                if signal.shutdown.load(Ordering::Acquire) {
+                    break;
+                }
+
+                if is_visible {
+                    if let Ok(snap) = get_audio_snapshot() {
+                        let sig = snapshot_signature(&snap);
+                        if last_sig.as_ref() != Some(&sig) {
+                            last_sig = Some(sig);
+                            let _ = app_handle.emit(AUDIO_STATE_CHANGED_EVENT, &snap);
+                        }
                     }
                 }
 
