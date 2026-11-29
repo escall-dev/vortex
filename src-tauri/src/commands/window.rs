@@ -14,6 +14,11 @@ pub fn hide_island(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
+pub fn close_island(app: AppHandle) -> Result<(), String> {
+    window_manager::close_to_tray(&app)
+}
+
+#[tauri::command]
 pub fn toggle_island(app: AppHandle) -> Result<bool, String> {
     window_manager::toggle(&app)
 }

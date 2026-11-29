@@ -11,6 +11,7 @@ export interface IslandStatus {
   visible: boolean;
   always_on_top: boolean;
   dock_mode?: DockMode;
+  manually_closed?: boolean;
   width: number;
   height: number;
   top_offset: number;
@@ -22,4 +23,5 @@ export interface IslandVisibilityEvent {
   visible: boolean;
   always_on_top: boolean;
   dock_mode?: DockMode;
+  manually_closed?: boolean;
 }

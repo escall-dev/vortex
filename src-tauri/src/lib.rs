@@ -32,6 +32,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::window::show_island,
             commands::window::hide_island,
+            commands::window::close_island,
             commands::window::toggle_island,
             commands::window::get_island_visibility,
             commands::window::recenter_island,
@@ -85,7 +86,7 @@ pub fn run() {
                     WindowEvent::CloseRequested { api, .. } => {
                         // Keep the app alive in the system tray instead of terminating on close.
                         api.prevent_close();
-                        let _ = window_manager::hide(&event_handle);
+                        let _ = window_manager::close_to_tray(&event_handle);
                     }
                     WindowEvent::ScaleFactorChanged { .. } => {
                         let _ = window_manager::recenter(&event_handle);

@@ -36,6 +36,7 @@ interface IslandStoreState {
 
   // Native window mirror
   visible: boolean;
+  manuallyClosed: boolean;
   alwaysOnTop: boolean;
   dimensions: IslandDimensions;
   initialized: boolean;
@@ -47,6 +48,7 @@ interface IslandStoreState {
   // Engine-only internal mutations
   _applySnapshot: (snapshot: StateMachineSnapshot, visible: boolean) => void;
   _setDockMode: (dockMode: DockMode, position?: FloatingCoordinates | null) => void;
+  _setManuallyClosed: (manuallyClosed: boolean) => void;
   _setDimensions: (dimensions: IslandDimensions) => void;
   _setNativeStatus: (status: IslandStatus) => void;
   _setError: (error: string | null) => void;
@@ -67,6 +69,7 @@ export const useIslandStore = create<IslandStoreState>((set) => ({
   dockMode: "NOTCH",
   floatingPosition: null,
   visible: true,
+  manuallyClosed: false,
   alwaysOnTop: true,
   dimensions: COMPACT_DIMENSIONS,
   initialized: false,
@@ -94,11 +97,14 @@ export const useIslandStore = create<IslandStoreState>((set) => ({
             : null,
     })),
 
+  _setManuallyClosed: (manuallyClosed) => set({ manuallyClosed }),
+
   _setDimensions: (dimensions) => set({ dimensions }),
 
   _setNativeStatus: (status) =>
     set((state) => ({
       visible: status.visible,
+      manuallyClosed: status.manually_closed ?? false,
       alwaysOnTop: status.always_on_top,
       dockMode: status.dock_mode ?? state.dockMode,
       floatingPosition:

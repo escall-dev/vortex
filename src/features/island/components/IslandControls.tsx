@@ -1,15 +1,17 @@
-import { ChevronUp, Pin, PinOff } from "lucide-react";
+import { ChevronUp, Pin, PinOff, X } from "lucide-react";
 
 interface IslandControlsProps {
   isPinned: boolean;
   onTogglePin: () => void;
   onCollapse: () => void;
+  onClose?: () => void;
 }
 
 export function IslandControls({
   isPinned,
   onTogglePin,
   onCollapse,
+  onClose,
 }: IslandControlsProps) {
   return (
     <div className="flex items-center gap-1">
@@ -35,6 +37,17 @@ export function IslandControls({
       >
         <ChevronUp className="h-3 w-3" />
       </button>
+      {onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close island to tray"
+          title="Close to tray"
+          className="flex h-5 w-5 items-center justify-center rounded-full bg-white/[0.06] text-[#8E8E93] transition-colors hover:bg-[#FF453A]/20 hover:text-[#FF453A]"
+        >
+          <X className="h-3 w-3" />
+        </button>
+      )}
     </div>
   );
 }

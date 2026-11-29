@@ -71,6 +71,7 @@ function dimensionsForState(state: IslandPresentationState): IslandDimensions {
 
 class IslandInteractionEngine {
   private readonly controller = new TransitionController();
+  private pendingCloseToTray = false;
 
   private isReducedMotion(): boolean {
     return selectEffectiveReducedMotion(useInteractionStore.getState());
@@ -216,10 +217,12 @@ class IslandInteractionEngine {
     }
 
     this.controller.clearDismissal();
+    this.pendingCloseToTray = false;
 
     const prevSnapshot = currentSnapshot();
     const prevDockMode = useIslandStore.getState().dockMode;
     const prevDims = useIslandStore.getState().dimensions;
+    const prevManuallyClosed = useIslandStore.getState().manuallyClosed;
 
     const targetDims = dimensionsForState(destination);
     const resized = await this.syncNativeDimensions(targetDims);
@@ -229,6 +232,7 @@ class IslandInteractionEngine {
       return false;
     }
 
+    useIslandStore.getState()._setManuallyClosed(false);
     if (prevDockMode === "BUMP") {
       useIslandStore.getState()._setDockMode("NOTCH", null);
     }
@@ -240,6 +244,7 @@ class IslandInteractionEngine {
         .getState()
         ._applySnapshot(prevSnapshot, isVisibleState(prevSnapshot.currentState));
       useIslandStore.getState()._setDockMode(prevDockMode);
+      useIslandStore.getState()._setManuallyClosed(prevManuallyClosed);
       useIslandStore.getState()._setDimensions(prevDims);
       useIslandStore.getState()._setError(String(err));
       return false;
@@ -280,6 +285,7 @@ class IslandInteractionEngine {
       return false;
     }
 
+    this.pendingCloseToTray = false;
     this.controller.clearAppearance();
     this.controller.clearAutoDismiss();
 
@@ -295,28 +301,89 @@ class IslandInteractionEngine {
     return true;
   }
 
+  async closeIsland(reason: TransitionReason = "user_close"): Promise<boolean> {
+    const island = useIslandStore.getState();
+    const current = island.currentState;
+    if (current === "HIDDEN" && island.manuallyClosed) return true;
+    if (current === "DISMISSING" && this.pendingCloseToTray) return true;
+
+    this.controller.clearAppearance();
+    this.controller.clearAutoDismiss();
+    this.controller.clearDismissal();
+
+    if (current === "HIDDEN") {
+      const prevDockMode = island.dockMode;
+      const prevManuallyClosed = island.manuallyClosed;
+      useIslandStore.getState()._setManuallyClosed(true);
+      if (prevDockMode === "BUMP") {
+        useIslandStore.getState()._setDockMode("NOTCH", null);
+      }
+      try {
+        await windowService.closeIsland();
+        useIslandStore.getState()._setError(null);
+        return true;
+      } catch (err) {
+        useIslandStore.getState()._setDockMode(prevDockMode);
+        useIslandStore.getState()._setManuallyClosed(prevManuallyClosed);
+        useIslandStore.getState()._setError(String(err));
+        return false;
+      }
+    }
+
+    this.pendingCloseToTray = true;
+
+    if (current !== "DISMISSING" && !this.applyTransition("DISMISSING", reason)) {
+      this.pendingCloseToTray = false;
+      return false;
+    }
+
+    const delay = this.isReducedMotion() ? 0 : ANIMATION_TIMINGS.dismissMs;
+    this.controller.scheduleDismissal(delay, () => {
+      void this.completeDismissal();
+    });
+
+    return true;
+  }
+
   async completeDismissal(): Promise<boolean> {
     const island = useIslandStore.getState();
     if (island.currentState !== "DISMISSING") return false;
 
+    const closeToTray = this.pendingCloseToTray;
+    this.pendingCloseToTray = false;
+
     const prevSnapshot = currentSnapshot();
     const prevDockMode = island.dockMode;
     const prevDims = island.dimensions;
+    const prevManuallyClosed = island.manuallyClosed;
 
     const ok = this.applyTransition("HIDDEN", "animation_complete");
     if (!ok) return false;
 
-    // Transition to 120x8 BUMP mode flush at y = 0
-    useIslandStore.getState()._setDockMode("BUMP", null);
-    useIslandStore.getState()._setDimensions(BUMP_DIMENSIONS);
+    if (closeToTray) {
+      useIslandStore.getState()._setManuallyClosed(true);
+      if (prevDockMode === "BUMP") {
+        useIslandStore.getState()._setDockMode("NOTCH", null);
+      }
+    } else {
+      // Transition to 120x8 BUMP mode flush at y = 0
+      useIslandStore.getState()._setManuallyClosed(false);
+      useIslandStore.getState()._setDockMode("BUMP", null);
+      useIslandStore.getState()._setDimensions(BUMP_DIMENSIONS);
+    }
 
     try {
-      await windowService.hideIsland();
+      if (closeToTray) {
+        await windowService.closeIsland();
+      } else {
+        await windowService.hideIsland();
+      }
     } catch (err) {
       useIslandStore
         .getState()
         ._applySnapshot(prevSnapshot, isVisibleState(prevSnapshot.currentState));
       useIslandStore.getState()._setDockMode(prevDockMode);
+      useIslandStore.getState()._setManuallyClosed(prevManuallyClosed);
       useIslandStore.getState()._setDimensions(prevDims);
       useIslandStore.getState()._setError(String(err));
       return false;
@@ -514,14 +581,15 @@ class IslandInteractionEngine {
       return false;
     }
 
-    const islandState = useIslandStore.getState().currentState;
+    const { currentState: islandState, manuallyClosed } = useIslandStore.getState();
 
     if (
       islandState === "DISMISSING" &&
+      !this.pendingCloseToTray &&
       (result.event.priority === "CRITICAL" || result.event.priority === "HIGH")
     ) {
       await this.showIsland("event_interrupt", "COMPACT");
-    } else if (islandState === "HIDDEN" && result.event.wakeIfHidden) {
+    } else if (islandState === "HIDDEN" && !manuallyClosed && result.event.wakeIfHidden) {
       await this.showIsland("event_dispatch", "COMPACT");
     } else {
       this.refreshAutoDismissTimer();
@@ -544,12 +612,15 @@ class IslandInteractionEngine {
     visible: boolean,
     alwaysOnTop: boolean,
     dockMode?: DockMode,
+    manuallyClosed?: boolean,
   ): void {
     const island = useIslandStore.getState();
     useIslandStore.setState({ alwaysOnTop });
 
     if (visible && island.currentState === "HIDDEN") {
       this.controller.clearDismissal();
+      this.pendingCloseToTray = false;
+      useIslandStore.getState()._setManuallyClosed(false);
       useIslandStore.getState()._setDockMode(dockMode ?? "NOTCH");
       useIslandStore.getState()._setDimensions(COMPACT_DIMENSIONS);
       if (this.applyTransition("APPEARING", "native_sync", "COMPACT")) {
@@ -558,10 +629,17 @@ class IslandInteractionEngine {
           this.completeAppearance();
         });
       }
-    } else if (!visible && island.currentState !== "HIDDEN") {
+    } else if (!visible && (island.currentState !== "HIDDEN" || (manuallyClosed !== undefined && island.manuallyClosed !== manuallyClosed))) {
       this.controller.clearAll();
-      useIslandStore.getState()._setDockMode(dockMode ?? "BUMP", null);
-      useIslandStore.getState()._setDimensions(BUMP_DIMENSIONS);
+      this.pendingCloseToTray = false;
+      const isClosedToTray = Boolean(manuallyClosed);
+      useIslandStore.getState()._setManuallyClosed(isClosedToTray);
+      if (isClosedToTray) {
+        useIslandStore.getState()._setDockMode(dockMode === "BUMP" ? "NOTCH" : (dockMode ?? "NOTCH"), null);
+      } else {
+        useIslandStore.getState()._setDockMode(dockMode ?? "BUMP", null);
+        useIslandStore.getState()._setDimensions(BUMP_DIMENSIONS);
+      }
       const snap = createInitialMachineSnapshot("HIDDEN");
       useIslandStore.getState()._applySnapshot(
         {
@@ -610,6 +688,7 @@ class IslandInteractionEngine {
     initialDockMode?: DockMode,
   ): void {
     this.controller.clearAll();
+    this.pendingCloseToTray = false;
     useExpandedViewStore.getState()._reset();
     useWidgetsStore.getState()._reset();
     useMediaStore.getState()._reset();
@@ -622,6 +701,7 @@ class IslandInteractionEngine {
       initialDockMode ?? (initialState === "HIDDEN" ? "BUMP" : "NOTCH");
     const snap = createInitialMachineSnapshot(initialState);
     useIslandStore.getState()._applySnapshot(snap, isVisibleState(initialState));
+    useIslandStore.getState()._setManuallyClosed(false);
     useIslandStore.getState()._setDockMode(resolvedDock, null);
     useIslandStore.getState()._setDimensions(dimensionsForState(initialState));
     useIslandStore.getState()._setError(null);

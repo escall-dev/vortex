@@ -16,6 +16,11 @@ export const windowService = {
     await invoke<void>("hide_island");
   },
 
+  async closeIsland(): Promise<void> {
+    if (!hasTauriRuntime()) return;
+    await invoke<void>("close_island");
+  },
+
   async toggleIsland(): Promise<boolean> {
     if (!hasTauriRuntime()) return true;
     return invoke<boolean>("toggle_island");

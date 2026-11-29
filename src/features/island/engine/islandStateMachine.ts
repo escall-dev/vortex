@@ -12,6 +12,7 @@ export type TransitionReason =
   | "init"
   | "user_show"
   | "user_hide"
+  | "user_close"
   | "user_expand"
   | "user_collapse"
   | "user_pin"

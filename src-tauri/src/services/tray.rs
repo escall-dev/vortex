@@ -47,7 +47,7 @@ pub fn init_tray(app: &AppHandle) -> tauri::Result<()> {
                 let _ = window_manager::show(app_handle);
             }
             MENU_HIDE => {
-                let _ = window_manager::hide(app_handle);
+                let _ = window_manager::close_to_tray(app_handle);
             }
             MENU_EXIT => {
                 app_handle.exit(0);

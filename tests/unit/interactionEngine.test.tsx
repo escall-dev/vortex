@@ -144,4 +144,86 @@ describe("Island Interaction Engine & UI Integration", () => {
     expect(useIslandStore.getState().visible).toBe(false);
     expect(useIslandStore.getState().lastError).toContain("native show failed");
   });
+
+  it("closes completely to tray from Expanded controls without showing BUMP pill, suppresses event wake, and reopens on manual toggle", async () => {
+    interactionEngine.setReducedMotionOverride(true);
+    const closeSpy = vi.spyOn(windowService, "closeIsland").mockResolvedValue();
+    const hideSpy = vi.spyOn(windowService, "hideIsland").mockResolvedValue();
+    const showSpy = vi.spyOn(windowService, "showIsland").mockResolvedValue();
+
+    render(<App />);
+
+    // Compact view should not show a close button
+    expect(
+      screen.queryByRole("button", { name: "Close island to tray" }),
+    ).not.toBeInTheDocument();
+
+    // Expand the island
+    fireEvent.click(screen.getByRole("button", { name: "Expand VORTEX Dynamic Island" }));
+    await waitFor(() => {
+      expect(useIslandStore.getState().currentState).toBe("EXPANDED");
+    });
+
+    // Click manual Close button in Expanded header controls
+    const closeBtn = screen.getByRole("button", { name: "Close island to tray" });
+    fireEvent.click(closeBtn);
+
+    await waitFor(() => {
+      expect(useIslandStore.getState().currentState).toBe("HIDDEN");
+      expect(useIslandStore.getState().manuallyClosed).toBe(true);
+      expect(useIslandStore.getState().visible).toBe(false);
+    });
+
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+    expect(hideSpy).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Restore VORTEX notch" })).not.toBeInTheDocument();
+
+    // Incoming CRITICAL event must NOT wake the manually closed island
+    await act(async () => {
+      await interactionEngine.dispatchIslandEvent({
+        priority: "CRITICAL",
+        dedupeKey: "manual-close-test",
+        title: "Critical Alert",
+        subtitle: "Should stay closed",
+        category: "alert",
+        wakeIfHidden: true,
+      });
+    });
+
+    expect(useIslandStore.getState().currentState).toBe("HIDDEN");
+    expect(useIslandStore.getState().manuallyClosed).toBe(true);
+    expect(showSpy).not.toHaveBeenCalled();
+
+    // Reopen manually via global shortcut toggle -> clears manuallyClosed and restores COMPACT
+    await act(async () => {
+      await interactionEngine.toggleIsland("global_shortcut");
+    });
+
+    await waitFor(() => {
+      expect(useIslandStore.getState().currentState).toBe("COMPACT");
+      expect(useIslandStore.getState().manuallyClosed).toBe(false);
+      expect(useIslandStore.getState().visible).toBe(true);
+    });
+    expect(showSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("syncs tray Hide Island (manually_closed = true) without rendering BUMP pill", async () => {
+    interactionEngine.setReducedMotionOverride(true);
+    render(<App />);
+
+    act(() => {
+      interactionEngine.syncFromNativeVisibility(false, true, "NOTCH", true);
+    });
+
+    expect(useIslandStore.getState().currentState).toBe("HIDDEN");
+    expect(useIslandStore.getState().manuallyClosed).toBe(true);
+    expect(screen.queryByRole("button", { name: "Restore VORTEX notch" })).not.toBeInTheDocument();
+
+    act(() => {
+      interactionEngine.syncFromNativeVisibility(true, true, "NOTCH", false);
+    });
+
+    expect(useIslandStore.getState().currentState).toBe("COMPACT");
+    expect(useIslandStore.getState().manuallyClosed).toBe(false);
+  });
 });

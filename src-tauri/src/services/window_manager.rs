@@ -20,6 +20,7 @@ pub struct VisibilityChangedPayload {
     pub visible: bool,
     pub always_on_top: bool,
     pub dock_mode: DockMode,
+    pub manually_closed: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -85,6 +86,7 @@ fn snapshot_status(app: &AppHandle) -> Result<IslandStatus, String> {
         visible: runtime.visible,
         always_on_top: runtime.always_on_top,
         dock_mode: runtime.dock_mode,
+        manually_closed: runtime.manually_closed,
         width: runtime.active_width,
         height: runtime.active_height,
         top_offset: state.config.top_offset,
@@ -93,7 +95,13 @@ fn snapshot_status(app: &AppHandle) -> Result<IslandStatus, String> {
     })
 }
 
-fn emit_visibility(app: &AppHandle, visible: bool, always_on_top: bool, dock_mode: DockMode) {
+fn emit_visibility(
+    app: &AppHandle,
+    visible: bool,
+    always_on_top: bool,
+    dock_mode: DockMode,
+    manually_closed: bool,
+) {
     let is_active = visible && dock_mode != DockMode::Bump;
     system_monitor::notify_visibility_change(app, is_active);
     ai_usage::notify_visibility_change(app, is_active);
@@ -104,6 +112,7 @@ fn emit_visibility(app: &AppHandle, visible: bool, always_on_top: bool, dock_mod
             visible,
             always_on_top,
             dock_mode,
+            manually_closed,
         },
     );
 }
@@ -122,6 +131,7 @@ pub fn show(app: &AppHandle) -> Result<(), String> {
             runtime.floating_y = None;
         }
         runtime.visible = true;
+        runtime.manually_closed = false;
         runtime.always_on_top = true;
         (
             runtime.active_width,
@@ -146,7 +156,7 @@ pub fn show(app: &AppHandle) -> Result<(), String> {
         .show()
         .map_err(|e| format!("failed to show island window: {e}"))?;
 
-    emit_visibility(app, true, true, dock_mode);
+    emit_visibility(app, true, true, dock_mode, false);
     Ok(())
 }
 
@@ -161,6 +171,7 @@ pub fn hide(app: &AppHandle) -> Result<(), String> {
             .lock()
             .map_err(|_| "failed to lock island state".to_string())?;
         runtime.visible = false;
+        runtime.manually_closed = false;
         runtime.dock_mode = DockMode::Bump;
         runtime.floating_center_x = None;
         runtime.floating_y = None;
@@ -175,7 +186,33 @@ pub fn hide(app: &AppHandle) -> Result<(), String> {
         .show()
         .map_err(|e| format!("failed to show bump window: {e}"))?;
 
-    emit_visibility(app, false, always_on_top, DockMode::Bump);
+    emit_visibility(app, false, always_on_top, DockMode::Bump, false);
+    Ok(())
+}
+
+/// Completely hides the island window to the system tray without leaving a top-edge BUMP pill.
+pub fn close_to_tray(app: &AppHandle) -> Result<(), String> {
+    let window = island_window(app)?;
+
+    let (always_on_top, dock_mode) = {
+        let state = app.state::<IslandState>();
+        let mut runtime = state
+            .runtime
+            .lock()
+            .map_err(|_| "failed to lock island state".to_string())?;
+        runtime.visible = false;
+        runtime.manually_closed = true;
+        if runtime.dock_mode == DockMode::Bump {
+            runtime.dock_mode = DockMode::Notch;
+        }
+        (runtime.always_on_top, runtime.dock_mode)
+    };
+
+    window
+        .hide()
+        .map_err(|e| format!("failed to hide island window to tray: {e}"))?;
+
+    emit_visibility(app, false, always_on_top, dock_mode, true);
     Ok(())
 }
 
@@ -274,6 +311,7 @@ pub fn move_island(app: &AppHandle, x: f64, y: f64) -> Result<IslandStatus, Stri
             .map_err(|_| "failed to lock island state".to_string())?;
         runtime.dock_mode = DockMode::Floating;
         runtime.visible = true;
+        runtime.manually_closed = false;
         runtime.floating_center_x = Some(x + (runtime.active_width / 2.0));
         runtime.floating_y = Some(y);
         (runtime.active_width, runtime.active_height)
@@ -308,6 +346,7 @@ pub fn set_dock_mode(
                     .map_err(|_| "failed to lock island state".to_string())?;
                 runtime.dock_mode = DockMode::Notch;
                 runtime.visible = true;
+                runtime.manually_closed = false;
                 runtime.floating_center_x = None;
                 runtime.floating_y = None;
                 if let Some(left_x) = x {

@@ -29,6 +29,7 @@ interface ExpandedViewProps {
   reducedMotion: boolean;
   onTogglePin: () => void;
   onCollapse: () => void;
+  onClose: () => void;
   onDismissEvent: () => void;
   onSimulateEvent: (priority: EventPriority) => void;
   onSelectView: (viewId: ExpandedViewId) => void;
@@ -49,6 +50,7 @@ export function ExpandedView({
   reducedMotion,
   onTogglePin,
   onCollapse,
+  onClose,
   onDismissEvent,
   onSimulateEvent,
   onSelectView,
@@ -214,6 +216,7 @@ export function ExpandedView({
             isPinned={isPinned}
             onTogglePin={onTogglePin}
             onCollapse={onCollapse}
+            onClose={onClose}
           />
         </div>
 

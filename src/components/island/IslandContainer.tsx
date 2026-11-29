@@ -11,6 +11,7 @@ import type { DockMode } from "../../types/island";
 
 interface IslandContainerProps {
   visible: boolean;
+  manuallyClosed?: boolean;
   machineState?: IslandPresentationState;
   dockMode?: DockMode;
   dimensions?: IslandDimensions;
@@ -23,6 +24,7 @@ interface IslandContainerProps {
 
 export function IslandContainer({
   visible,
+  manuallyClosed = false,
   machineState = visible ? "COMPACT" : "HIDDEN",
   dockMode = visible ? "NOTCH" : "BUMP",
   dimensions = COMPACT_DIMENSIONS,
@@ -32,6 +34,10 @@ export function IslandContainer({
   onWakeFromBump,
   children,
 }: IslandContainerProps) {
+  if (manuallyClosed && machineState === "HIDDEN") {
+    return null;
+  }
+
   const isBump = dockMode === "BUMP" || machineState === "HIDDEN";
   const isNotch = dockMode === "NOTCH" && !isBump;
   const isExpanded = machineState === "EXPANDED";

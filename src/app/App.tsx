@@ -53,6 +53,7 @@ const SIMULATED_EVENT_TEMPLATES: Record<
 
 export function App() {
   const visible = useIslandStore((state) => state.visible);
+  const manuallyClosed = useIslandStore((state) => state.manuallyClosed);
   const machineState = useIslandStore((state) => state.currentState);
   const dockMode = useIslandStore((state) => state.dockMode);
   const dimensions = useIslandStore((state) => state.dimensions);
@@ -70,6 +71,7 @@ export function App() {
         payload.visible,
         payload.always_on_top,
         payload.dock_mode,
+        payload.manually_closed,
       );
     });
 
@@ -113,6 +115,10 @@ export function App() {
 
   const handleCollapse = useCallback(() => {
     void interactionEngine.collapseIsland("user_collapse");
+  }, []);
+
+  const handleClose = useCallback(() => {
+    void interactionEngine.closeIsland("user_close");
   }, []);
 
   const handleTogglePin = useCallback(() => {
@@ -181,6 +187,7 @@ export function App() {
   return (
     <IslandContainer
       visible={visible}
+      manuallyClosed={manuallyClosed}
       machineState={machineState}
       dockMode={dockMode}
       dimensions={dimensions}
@@ -201,6 +208,7 @@ export function App() {
           reducedMotion={reducedMotion}
           onTogglePin={handleTogglePin}
           onCollapse={handleCollapse}
+          onClose={handleClose}
           onDismissEvent={handleDismissEvent}
           onSimulateEvent={handleSimulateEvent}
           onSelectView={handleSelectView}
