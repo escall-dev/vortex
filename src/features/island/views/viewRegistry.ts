@@ -2,6 +2,7 @@ import type { IslandDimensions } from "../../../stores/useIslandStore";
 
 export type ExpandedViewId =
   | "media"
+  | "system"
   | "notifications"
   | "sound"
   | "timer"
@@ -33,6 +34,7 @@ export const DEFAULT_EXPANDED_VIEW_ID: ExpandedViewId = "media";
 
 export const EXPANDED_VIEWS: readonly ExpandedViewDefinition[] = [
   { id: "media", label: "Media", tier: "standard", width: EXPANDED_VIEW_WIDTH, height: 190 },
+  { id: "system", label: "System", tier: "tall", width: EXPANDED_VIEW_WIDTH, height: 230 },
   {
     id: "notifications",
     label: "Notifications",

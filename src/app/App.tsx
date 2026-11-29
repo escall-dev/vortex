@@ -9,6 +9,7 @@ import type { ExpandedViewId } from "../features/island/views/viewRegistry";
 import { useClock } from "../hooks/useClock";
 import { useMediaSync } from "../hooks/useMediaSync";
 import { useSimulatedActivity } from "../hooks/useSimulatedActivity";
+import { useSystemSync } from "../hooks/useSystemSync";
 import {
   subscribeToGlobalShortcut,
   subscribeToVisibilityChanges,
@@ -93,6 +94,7 @@ export function App() {
   const time = useClock(visible);
   const activity = useSimulatedActivity(visible);
   useMediaSync(visible);
+  useSystemSync();
 
   const handleExpand = useCallback(() => {
     void interactionEngine.expandIsland("user_expand");

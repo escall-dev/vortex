@@ -12,6 +12,7 @@ import { MixerView } from "../views/MixerView";
 import { NotificationsView } from "../views/NotificationsView";
 import { SoundView } from "../views/SoundView";
 import { StopwatchView } from "../views/StopwatchView";
+import { SystemView } from "../views/SystemView";
 import { TimerView } from "../views/TimerView";
 import { EXPANDED_VIEWS, type ExpandedViewId } from "../views/viewRegistry";
 import { IslandControls } from "./IslandControls";
@@ -142,6 +143,8 @@ export function ExpandedView({
     switch (activeViewId) {
       case "media":
         return <MediaView />;
+      case "system":
+        return <SystemView />;
       case "notifications":
         return (
           <NotificationsView

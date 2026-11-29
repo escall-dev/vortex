@@ -2,19 +2,21 @@ pub mod commands;
 pub mod services;
 pub mod state;
 
-use tauri::{Manager, WindowEvent};
+use tauri::{Manager, RunEvent, WindowEvent};
 
+use crate::services::system_monitor::{self, SystemMonitorState};
 use crate::services::{shortcut, tray, window_manager};
 use crate::state::IslandState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             let _ = window_manager::open_and_focus(app);
         }))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(IslandState::default())
+        .manage(SystemMonitorState::default())
         .invoke_handler(tauri::generate_handler![
             commands::window::show_island,
             commands::window::hide_island,
@@ -29,6 +31,8 @@ pub fn run() {
             commands::media::media_play_pause,
             commands::media::media_next,
             commands::media::media_previous,
+            commands::system::get_system_snapshot,
+            commands::system::set_telemetry_polling_config,
         ])
         .setup(|app| {
             let handle = app.handle().clone();
@@ -52,8 +56,15 @@ pub fn run() {
             }
 
             window_manager::show(&handle).map_err(std::io::Error::other)?;
+            system_monitor::start_monitor(&handle);
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running VORTEX Dynamic Island");
+        .build(tauri::generate_context!())
+        .expect("error while building VORTEX Dynamic Island");
+
+    app.run(|app_handle, event| {
+        if let RunEvent::Exit = event {
+            system_monitor::shutdown_monitor(app_handle);
+        }
+    });
 }

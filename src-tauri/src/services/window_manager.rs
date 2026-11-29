@@ -2,6 +2,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use crate::services::positioning::{position_island_at, position_island_with_size};
+use crate::services::system_monitor;
 use crate::state::{
     validate_island_dimensions, DockMode, IslandState, IslandStatus, BUMP_HEIGHT, BUMP_WIDTH,
     NOTCH_TOP_OFFSET,
@@ -90,6 +91,7 @@ fn snapshot_status(app: &AppHandle) -> Result<IslandStatus, String> {
 }
 
 fn emit_visibility(app: &AppHandle, visible: bool, always_on_top: bool, dock_mode: DockMode) {
+    system_monitor::notify_visibility_change(app, visible && dock_mode != DockMode::Bump);
     let _ = app.emit(
         VISIBILITY_CHANGED_EVENT,
         VisibilityChangedPayload {
