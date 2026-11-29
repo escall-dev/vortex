@@ -6,12 +6,14 @@ use crate::services::window_manager;
 
 const TRAY_ID: &str = "vortex-tray";
 const MENU_OPEN: &str = "tray_open";
+const MENU_SETTINGS: &str = "tray_settings";
 const MENU_SHOW: &str = "tray_show";
 const MENU_HIDE: &str = "tray_hide";
 const MENU_EXIT: &str = "tray_exit";
 
 pub fn init_tray(app: &AppHandle) -> tauri::Result<()> {
     let open_item = MenuItem::with_id(app, MENU_OPEN, "Open VORTEX", true, None::<&str>)?;
+    let settings_item = MenuItem::with_id(app, MENU_SETTINGS, "Open Settings", true, None::<&str>)?;
     let show_item = MenuItem::with_id(app, MENU_SHOW, "Show Island", true, None::<&str>)?;
     let hide_item = MenuItem::with_id(app, MENU_HIDE, "Hide Island", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
@@ -19,7 +21,14 @@ pub fn init_tray(app: &AppHandle) -> tauri::Result<()> {
 
     let menu = Menu::with_items(
         app,
-        &[&open_item, &show_item, &hide_item, &separator, &exit_item],
+        &[
+            &open_item,
+            &settings_item,
+            &show_item,
+            &hide_item,
+            &separator,
+            &exit_item,
+        ],
     )?;
 
     let mut builder = TrayIconBuilder::with_id(TRAY_ID)
@@ -29,6 +38,10 @@ pub fn init_tray(app: &AppHandle) -> tauri::Result<()> {
         .on_menu_event(|app_handle, event| match event.id().as_ref() {
             MENU_OPEN => {
                 let _ = window_manager::open_and_focus(app_handle);
+            }
+            MENU_SETTINGS => {
+                let _ = window_manager::open_and_focus(app_handle);
+                window_manager::emit_open_settings(app_handle);
             }
             MENU_SHOW => {
                 let _ = window_manager::show(app_handle);

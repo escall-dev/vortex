@@ -44,7 +44,7 @@ export function SoundView() {
         <div className="relative flex flex-1 items-center">
           <div className="h-[4px] w-full overflow-hidden rounded-full bg-white/15">
             <div
-              className="h-full rounded-full bg-[#F58220]"
+              className="h-full rounded-full bg-[var(--vortex-accent)]"
               style={{ width: `${effectiveVol}%` }}
             />
           </div>

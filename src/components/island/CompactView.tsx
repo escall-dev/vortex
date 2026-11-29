@@ -164,7 +164,7 @@ export function CompactView({
           {VISUALIZER_BARS.map((peak, idx) => (
             <motion.span
               key={idx}
-              className="w-[2px] rounded-full bg-[#F58220]"
+              className="w-[2px] rounded-full bg-[var(--vortex-accent)]"
               animate={
                 active && isPlaying
                   ? { height: [3, peak, 4, Math.max(4, peak - 4), 3] }

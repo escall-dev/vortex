@@ -81,7 +81,7 @@ export function AiUsageView() {
             <div className="leading-tight">
               <p
                 data-testid="ai-usage-tokens-today"
-                className="text-[22px] font-light tabular-nums tracking-tight text-[#F58220]"
+                className="text-[22px] font-light tabular-nums tracking-tight text-[var(--vortex-accent)]"
               >
                 {formatTokenCount(snapshot?.tokens_today ?? 0)}
               </p>

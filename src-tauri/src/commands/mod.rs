@@ -4,5 +4,6 @@ pub mod clipboard;
 pub mod media;
 pub mod notifications;
 pub mod quick_actions;
+pub mod settings;
 pub mod system;
 pub mod window;

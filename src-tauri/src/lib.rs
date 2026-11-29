@@ -9,8 +9,9 @@ use crate::services::audio::{self, AudioMonitorState};
 use crate::services::clipboard::{self, ClipboardMonitorState};
 use crate::services::media::{self, MediaMonitorState};
 use crate::services::notifications::{self, NotificationCenterState};
+use crate::services::settings::{self, SettingsState};
 use crate::services::system_monitor::{self, SystemMonitorState};
-use crate::services::{shortcut, tray, window_manager};
+use crate::services::{tray, window_manager};
 use crate::state::IslandState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -27,6 +28,7 @@ pub fn run() {
         .manage(AudioMonitorState::default())
         .manage(AiUsageMonitorState::default())
         .manage(ClipboardMonitorState::default())
+        .manage(SettingsState::default())
         .invoke_handler(tauri::generate_handler![
             commands::window::show_island,
             commands::window::hide_island,
@@ -65,6 +67,9 @@ pub fn run() {
             commands::notifications::dismiss_notification,
             commands::notifications::clear_notifications,
             commands::notifications::push_notification,
+            commands::settings::get_settings,
+            commands::settings::update_settings,
+            commands::settings::reset_settings,
             commands::system::get_system_snapshot,
             commands::system::set_telemetry_polling_config,
         ])
@@ -72,7 +77,7 @@ pub fn run() {
             let handle = app.handle().clone();
 
             tray::init_tray(&handle)?;
-            shortcut::init_global_shortcut(&handle);
+            settings::init_settings(&handle);
 
             if let Some(island_window) = app.get_webview_window(window_manager::ISLAND_WINDOW_LABEL) {
                 let event_handle = handle.clone();

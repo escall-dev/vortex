@@ -1,7 +1,7 @@
 # VORTEX Dynamic Island — Implementation Status
 
-**Current Version:** 0.1.0 (Phase 06C Real Clipboard History Implemented)  
-**Active Phase:** Phase 06C Completed (Automated Tests & Native Build Verified; Awaiting Approval for Phase 07)
+**Current Version:** 0.1.0 (Phase 07 Personalization & Settings Implemented)  
+**Active Phase:** Phase 07 Completed (Automated Tests & Native Build Verified; Awaiting Approval for Phase 08)
 
 ---
 
@@ -19,19 +19,20 @@
 | 05 | Notification Center | Completed | WinRT `UserNotificationListener` probe + graceful `LOCAL_FALLBACK` (ADR-010), bounded 50-item history, expiration pruning, `useNotificationStore.ts`, `NotificationsView` (`440×230`) (checkpointed in Git `3debc6c`) |
 | 06 | Quick Actions & Real Audio Controls | Completed | Pure Win32 WASAPI master volume/mute/output device in `SoundView` (`useAudioStore.ts`); Quick Actions & Volume Mixer views streamlined out per user request (checkpointed in Git `b0154ae`) |
 | 06B | Real AI Usage Tracker (Antigravity) | Completed | Local Antigravity JSONL transcript parser, mtime + byte-offset incremental cache, accurate non-cached 5h/7d windows, 30s adaptive polling, `useAiUsageStore.ts`, live `AiUsageView.tsx` (checkpointed in Git `fa84777`) |
-| 06C | Real Clipboard History | Implemented | Zero-polling Win32 `AddClipboardFormatListener` hidden `HWND_MESSAGE` worker, auto-classification (`Text`, `Links`, `Colors`, `Images` + downscaled BMP thumbnails), consecutive dedup, 50-item cap, starred preservation, JSON persistence for text/links/colors, `clipboard://updated`, `useClipboardStore.ts`, live `ClipboardView.tsx` |
-| 07–09 | Future Phases | Not Started | Blocked pending Phase 06C approval |
+| 06C | Real Clipboard History | Completed | Zero-polling Win32 `AddClipboardFormatListener` hidden `HWND_MESSAGE` worker, auto-classification (`Text`, `Links`, `Colors`, `Images` + BMP thumbnails), dedup, 50-item cap, JSON persistence, `useClipboardStore.ts`, live `ClipboardView.tsx` (checkpointed in Git `11835fc`) |
+| 07 | Personalization & Settings | Implemented | Atomic JSON settings persistence (`settings.json`), Win32 `HKCU\...\Run` startup toggle, dynamic global shortcut re-registration with conflict rollback, System Tray `Open Settings`, `--vortex-accent` CSS theme presets, module visibility filtering in `ExpandedView`, `useSettingsStore.ts`, `SettingsView.tsx` (`440×230`) |
+| 08–09 | Future Phases | Not Started | Blocked pending Phase 07 approval |
 
 ---
 
-## Phase 06C Deliverable Tracker
+## Phase 07 Deliverable Tracker
 
 | Area | Status | Verification Evidence |
 | :--- | :--- | :--- |
-| Rust Win32 `AddClipboardFormatListener` Hidden Window & Self-Copy Guard | Done | `src-tauri/src/services/clipboard.rs`, zero-polling `GetMessageW` loop, `RemoveClipboardFormatListener` + `DestroyWindow` on `RunEvent::Exit` |
-| Classification (`Text`, `Links`, `Colors`, `Images` + BMP Thumbnail), Dedup, 50-Cap, JSON Persistence | Done | `clipboard.rs`, 2 comprehensive Rust unit tests covering all 4 rules |
-| Tauri Commands (`get_clipboard_history`, `copy_clipboard_item`, `toggle_pin_clipboard_item`, `delete_clipboard_item`, `clear_clipboard_history`) | Done | `src-tauri/src/commands/clipboard.rs`, registered in `src-tauri/src/lib.rs` |
-| Typed `clipboardService.ts`, `useClipboardStore.ts`, & `useClipboardSync.ts` | Done | Hydrated at app startup in `App.tsx`, subscribed to `clipboard://updated` |
-| Live `ClipboardView.tsx` (Tabs, Click-to-Copy, Star, Delete, Clear, Empty State) | Done | Connected to `useClipboardStore`, tested in `clipboardHistory.test.tsx` |
-| Full Validation Suite & Native Debug Build | Done | `npm run typecheck`, `npm test` (45/45), `npm run build`, `cargo check`, `cargo test` (39/39), `npx tauri build --debug --no-bundle` |
-| Documentation | Done | Updated `docs/IMPLEMENTATION_STATUS.md` and created `docs/PHASE_06C_REPORT.md` |
+| Rust Settings Persistence (Atomic JSON, Corrupted Fallback) & Win32 Startup (`HKCU\...\Run`) | Done | `src-tauri/src/services/settings.rs`, `commands/settings.rs`, 2 Rust unit tests |
+| Dynamic Global Shortcut Re-Registration with Rollback | Done | `src-tauri/src/services/shortcut.rs`, 4 presets (`Ctrl+Shift+V`, `Ctrl+Shift+Space`, `Ctrl+Alt+V`, `Alt+Shift+V`), 1 Rust unit test |
+| System Tray `Open Settings` -> Expand & Switch to `Settings` View | Done | `tray.rs`, `window_manager.rs` (`island://open-settings`), `useSettingsSync.ts` |
+| Typed `settingsService.ts`, `useSettingsStore.ts`, & `--vortex-accent` CSS Variable | Done | 4 accent presets (`#F58220`, `#00D2FF`, `#30D158`, `#A855F7`), hydrated at startup in `App.tsx` |
+| `SettingsView.tsx` (`440×230`) & `ExpandedView` Module Filtering | Done | Scrollable Appearance / Behavior / Modules / Reset sections; Settings always accessible in dot rail; tested in `settings.test.tsx` |
+| Full Validation Suite & Native Debug Build | Done | `npm run typecheck`, `npm test` (48/48), `npm run build`, `cargo check`, `cargo test` (42/42), `npx tauri build --debug --no-bundle` |
+| Documentation | Done | Updated `docs/IMPLEMENTATION_STATUS.md` and created `docs/PHASE_07_REPORT.md` |

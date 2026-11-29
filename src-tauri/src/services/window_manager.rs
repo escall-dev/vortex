@@ -12,6 +12,7 @@ use crate::state::{
 pub const ISLAND_WINDOW_LABEL: &str = "island";
 pub const VISIBILITY_CHANGED_EVENT: &str = "island://visibility-changed";
 pub const SHORTCUT_TRIGGERED_EVENT: &str = "island://shortcut-triggered";
+pub const OPEN_SETTINGS_EVENT: &str = "island://open-settings";
 
 #[derive(Debug, Clone, Serialize)]
 pub struct VisibilityChangedPayload {
@@ -347,6 +348,10 @@ pub fn emit_shortcut_triggered(app: &AppHandle, shortcut: &str) {
             shortcut: shortcut.to_string(),
         },
     );
+}
+
+pub fn emit_open_settings(app: &AppHandle) {
+    let _ = app.emit(OPEN_SETTINGS_EVENT, ());
 }
 
 pub fn get_status(app: &AppHandle) -> Result<IslandStatus, String> {

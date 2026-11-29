@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+:root {
+  --vortex-accent: #F58220;
+}
+
 @layer base {
   html,
   body,

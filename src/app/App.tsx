@@ -12,6 +12,7 @@ import { useClipboardSync } from "../hooks/useClipboardSync";
 import { useClock } from "../hooks/useClock";
 import { useMediaSync } from "../hooks/useMediaSync";
 import { useNotificationSync } from "../hooks/useNotificationSync";
+import { useSettingsSync } from "../hooks/useSettingsSync";
 import { useSimulatedActivity } from "../hooks/useSimulatedActivity";
 import { useSystemSync } from "../hooks/useSystemSync";
 import {
@@ -104,6 +105,7 @@ export function App() {
   useAudioSync();
   useAiUsageSync();
   useClipboardSync();
+  useSettingsSync();
 
   const handleExpand = useCallback(() => {
     void interactionEngine.expandIsland("user_expand");

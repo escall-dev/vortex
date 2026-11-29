@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useRef, type PointerEvent, type WheelEvent } from "react";
 import type { DockMode } from "../../../types/island";
+import { useSettingsStore } from "../../../stores/useSettingsStore";
 import { getFadeTransition } from "../animations/animationConfig";
 import type { IslandPresentationState } from "../engine/islandStateMachine";
 import type { EventPriority, IslandEvent } from "../events/eventTypes";
@@ -9,6 +10,7 @@ import { CalendarView } from "../views/CalendarView";
 import { ClipboardView } from "../views/ClipboardView";
 import { MediaView } from "../views/MediaView";
 import { NotificationsView } from "../views/NotificationsView";
+import { SettingsView } from "../views/SettingsView";
 import { SoundView } from "../views/SoundView";
 import { StopwatchView } from "../views/StopwatchView";
 import { SystemView } from "../views/SystemView";
@@ -55,6 +57,10 @@ export function ExpandedView({
   onDragMove,
 }: ExpandedViewProps) {
   const isPinned = machineState === "PINNED";
+  const enabledModules = useSettingsStore((s) => s.settings.enabledModules);
+  const visibleViews = EXPANDED_VIEWS.filter(
+    (v) => v.id === "settings" || enabledModules.includes(v.id),
+  );
   const lastWheelRef = useRef<number>(0);
 
   const dragRef = useRef<{
@@ -163,6 +169,8 @@ export function ExpandedView({
         return <AiUsageView />;
       case "calendar":
         return <CalendarView />;
+      case "settings":
+        return <SettingsView />;
       case "clipboard":
         return <ClipboardView />;
     }
@@ -239,7 +247,7 @@ export function ExpandedView({
         aria-orientation="vertical"
         className="flex shrink-0 flex-col items-center justify-center gap-1.5 pl-1.5"
       >
-        {EXPANDED_VIEWS.map((view) => {
+        {visibleViews.map((view) => {
           const isActive = view.id === activeViewId;
           return (
             <button
