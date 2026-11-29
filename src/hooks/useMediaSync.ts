@@ -1,39 +1,21 @@
 import { useEffect } from "react";
 import { mediaService } from "../services/native/mediaService";
-import { useWidgetsStore } from "../stores/useWidgetsStore";
+import { useMediaStore } from "../stores/useMediaStore";
 
-export function useMediaSync(active: boolean): void {
-  const setLiveMedia = useWidgetsStore((s) => s.setLiveMedia);
-
+/**
+ * Syncs live Windows GSMTC media state at app startup via an initial snapshot
+ * and event-driven `media://state-changed` Tauri events (no heavy polling).
+ */
+export function useMediaSync(_active?: boolean): void {
   useEffect(() => {
-    if (!active) return;
+    void useMediaStore.getState().refreshSnapshot();
 
-    let cancelled = false;
-    let inFlight = false;
-
-    const poll = async () => {
-      if (inFlight) return;
-      inFlight = true;
-      try {
-        const session = await mediaService.getMediaSession();
-        if (!cancelled) {
-          setLiveMedia(session);
-        }
-      } catch {
-        // Ignore transient GSMTC query errors
-      } finally {
-        inFlight = false;
-      }
-    };
-
-    void poll();
-    const id = window.setInterval(() => {
-      void poll();
-    }, 1500);
+    const unsubscribe = mediaService.subscribeToMediaState((payload) => {
+      useMediaStore.getState().applySnapshot(payload.session, payload.timestamp_ms || Date.now());
+    });
 
     return () => {
-      cancelled = true;
-      window.clearInterval(id);
+      unsubscribe();
     };
-  }, [active, setLiveMedia]);
+  }, []);
 }

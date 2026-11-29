@@ -4,6 +4,7 @@ pub mod state;
 
 use tauri::{Manager, RunEvent, WindowEvent};
 
+use crate::services::media::{self, MediaMonitorState};
 use crate::services::system_monitor::{self, SystemMonitorState};
 use crate::services::{shortcut, tray, window_manager};
 use crate::state::IslandState;
@@ -17,6 +18,7 @@ pub fn run() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(IslandState::default())
         .manage(SystemMonitorState::default())
+        .manage(MediaMonitorState::default())
         .invoke_handler(tauri::generate_handler![
             commands::window::show_island,
             commands::window::hide_island,
@@ -27,10 +29,14 @@ pub fn run() {
             commands::window::move_island,
             commands::window::set_dock_mode,
             commands::window::get_island_status,
+            commands::media::get_media_snapshot,
             commands::media::get_media_session,
             commands::media::media_play_pause,
+            commands::media::media_next_track,
             commands::media::media_next,
+            commands::media::media_previous_track,
             commands::media::media_previous,
+            commands::media::media_seek,
             commands::system::get_system_snapshot,
             commands::system::set_telemetry_polling_config,
         ])
@@ -57,6 +63,7 @@ pub fn run() {
 
             window_manager::show(&handle).map_err(std::io::Error::other)?;
             system_monitor::start_monitor(&handle);
+            media::start_media_monitor(&handle);
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -64,6 +71,7 @@ pub fn run() {
 
     app.run(|app_handle, event| {
         if let RunEvent::Exit = event {
+            media::shutdown_media_monitor(app_handle);
             system_monitor::shutdown_monitor(app_handle);
         }
     });

@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { LiveMediaSession } from "../services/native/mediaService";
+import { useMediaStore } from "./useMediaStore";
 
 export type TimerUnit = "minutes" | "seconds";
 export type ClipboardCategory = "All" | "Starred" | "Text" | "Links" | "Colors" | "Images";
@@ -314,7 +315,8 @@ export const useWidgetsStore = create<WidgetsStoreState>((set) => ({
       return { stopwatchElapsedMs: elapsed };
     }),
 
-  setLiveMedia: (liveMedia) =>
+  setLiveMedia: (liveMedia) => {
+    useMediaStore.getState().applySnapshot(liveMedia);
     set((state) => {
       if (!liveMedia) {
         return { liveMedia: null, liveMediaSyncedAt: Date.now() };
@@ -331,7 +333,8 @@ export const useWidgetsStore = create<WidgetsStoreState>((set) => ({
         liveMedia,
         liveMediaSyncedAt: changedCheckpoint ? Date.now() : state.liveMediaSyncedAt,
       };
-    }),
+    });
+  },
 
   toggleMediaPlaying: () => set((state) => ({ mediaPlaying: !state.mediaPlaying })),
 

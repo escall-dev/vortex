@@ -2,7 +2,7 @@ import { Disc3, Pin } from "lucide-react";
 import { motion } from "motion/react";
 import { useRef, type PointerEvent } from "react";
 import type { IslandEvent } from "../../features/island/events/eventTypes";
-import { SIMULATED_TRACKS, useWidgetsStore } from "../../stores/useWidgetsStore";
+import { useMediaStore } from "../../stores/useMediaStore";
 import type { DockMode, SimulatedActivity } from "../../types/island";
 
 interface CompactViewProps {
@@ -28,11 +28,8 @@ export function CompactView({
   onTogglePin,
   onDragMove,
 }: CompactViewProps) {
-  const liveMedia = useWidgetsStore((s) => s.liveMedia);
-  const trackIndex = useWidgetsStore((s) => s.mediaTrackIndex);
-  const simPlaying = useWidgetsStore((s) => s.mediaPlaying);
-  const track = SIMULATED_TRACKS[trackIndex];
-  const isPlaying = liveMedia ? liveMedia.is_playing : simPlaying;
+  const liveMedia = useMediaStore((s) => s.session);
+  const isPlaying = liveMedia?.is_playing ?? false;
 
   const dragRef = useRef<{
     pointerId: number;
@@ -134,12 +131,9 @@ export function CompactView({
       ) : (
         <div
           aria-label="Album artwork thumbnail"
-          className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px]"
-          style={{
-            background: `linear-gradient(135deg, ${track.accentFrom}, ${track.accentTo})`,
-          }}
+          className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] bg-[#161618]"
         >
-          <Disc3 className="h-3 w-3 text-black/85" />
+          <Disc3 className={`h-3 w-3 ${isPlaying ? "text-[#F58220]" : "text-[#8E8E93]"}`} />
         </div>
       )}
 

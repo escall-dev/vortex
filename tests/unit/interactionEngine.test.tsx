@@ -36,7 +36,7 @@ describe("Island Interaction Engine & UI Integration", () => {
       expect(useIslandStore.getState().currentState).toBe("EXPANDED");
     });
     expect(resizeSpy).toHaveBeenCalledWith(440, 190);
-    expect(screen.getByText("Timeless")).toBeInTheDocument();
+    expect(screen.getByText("No Media Playing")).toBeInTheDocument();
 
     resizeSpy.mockResolvedValueOnce({
       visible: true,

@@ -1,123 +1,146 @@
-import { Disc3, FastForward, Pause, Play, Rewind } from "lucide-react";
+import { Disc3, FastForward, Music2, Pause, Play, Rewind } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
-import { mediaService } from "../../../services/native/mediaService";
-import { SIMULATED_TRACKS, useWidgetsStore } from "../../../stores/useWidgetsStore";
+import { useMediaStore } from "../../../stores/useMediaStore";
 
-function formatSec(sec: number): string {
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
+export function formatMediaTime(sec: number): string {
+  const safe = Math.max(0, Math.floor(Number.isFinite(sec) ? sec : 0));
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
 export function MediaView() {
-  const liveMedia = useWidgetsStore((s) => s.liveMedia);
-  const liveMediaSyncedAt = useWidgetsStore((s) => s.liveMediaSyncedAt);
-  const setLiveMedia = useWidgetsStore((s) => s.setLiveMedia);
-  const trackIndex = useWidgetsStore((s) => s.mediaTrackIndex);
-  const simPlaying = useWidgetsStore((s) => s.mediaPlaying);
-  const simProgressSec = useWidgetsStore((s) => s.mediaProgressSec);
-  const toggleSimPlaying = useWidgetsStore((s) => s.toggleMediaPlaying);
-  const nextSimTrack = useWidgetsStore((s) => s.nextMediaTrack);
-  const prevSimTrack = useWidgetsStore((s) => s.prevMediaTrack);
-  const seekMedia = useWidgetsStore((s) => s.seekMedia);
+  const session = useMediaStore((s) => s.session);
+  const syncedAtMs = useMediaStore((s) => s.syncedAtMs);
+  const playPause = useMediaStore((s) => s.playPause);
+  const nextTrack = useMediaStore((s) => s.nextTrack);
+  const previousTrack = useMediaStore((s) => s.previousTrack);
+  const seek = useMediaStore((s) => s.seek);
 
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
-  const fallbackTrack = SIMULATED_TRACKS[trackIndex];
-  const isLive = liveMedia !== null;
+  const hasSession = session !== null;
+  const playing = session?.is_playing ?? false;
+  const durationSec = session?.duration_sec ?? 0;
 
-  const title = isLive ? liveMedia.title : fallbackTrack.title;
-  const artist = isLive ? liveMedia.artist || liveMedia.source_app : fallbackTrack.artist;
-  const playing = isLive ? liveMedia.is_playing : simPlaying;
-  const durationSec = isLive ? Math.max(1, liveMedia.duration_sec) : fallbackTrack.durationSec;
-
+  // Smooth local timeline interpolation while playing without polling Rust
   useEffect(() => {
-    if (!isLive || !playing) return;
+    if (!hasSession || !playing) return;
     setNowMs(Date.now());
     const id = window.setInterval(() => {
       setNowMs(Date.now());
     }, 250);
     return () => window.clearInterval(id);
-  }, [isLive, playing, liveMediaSyncedAt]);
+  }, [hasSession, playing, syncedAtMs]);
 
-  const elapsedSinceSync =
-    isLive && playing ? Math.max(0, (nowMs - liveMediaSyncedAt) / 1000) : 0;
-  const progressSec = isLive
-    ? Math.min(durationSec, liveMedia.position_sec + elapsedSinceSync)
-    : simProgressSec;
-  const remainingSec = Math.max(0, durationSec - progressSec);
+  if (!session) {
+    return (
+      <div
+        data-testid="media-empty-state"
+        className="flex h-full w-full flex-col justify-between pr-1"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#161618]">
+              <Music2 className="h-5 w-5 text-[#8E8E93]" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-[14px] font-semibold text-white">No Media Playing</p>
+              <p className="truncate text-[12px] text-[#8E8E93]">
+                Start playback in any Windows app
+              </p>
+            </div>
+          </div>
+
+          <div className="flex h-5 items-center gap-[3px] pr-1" aria-label="Media waveform">
+            {[0, 1, 2, 3].map((i) => (
+              <span key={i} className="h-1 w-[2.5px] rounded-full bg-white/25" />
+            ))}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <span className="w-8 text-[10px] tabular-nums text-[#6E6E73]">0:00</span>
+          <div className="h-[4px] flex-1 overflow-hidden rounded-full bg-white/10" />
+          <span className="w-9 text-right text-[10px] tabular-nums text-[#6E6E73]">-0:00</span>
+        </div>
+
+        <div className="flex items-center justify-center gap-9 pb-0.5">
+          <button
+            type="button"
+            disabled
+            aria-label="Previous track"
+            className="cursor-not-allowed text-white/30"
+          >
+            <Rewind className="h-5 w-5 fill-current" />
+          </button>
+          <button
+            type="button"
+            disabled
+            aria-label="Play media"
+            className="cursor-not-allowed text-white/30"
+          >
+            <Play className="ml-0.5 h-6 w-6 fill-current" />
+          </button>
+          <button
+            type="button"
+            disabled
+            aria-label="Next track"
+            className="cursor-not-allowed text-white/30"
+          >
+            <FastForward className="h-5 w-5 fill-current" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const elapsedSinceSync = playing ? Math.max(0, (nowMs - syncedAtMs) / 1000) : 0;
+  const rawProgress = session.position_sec + elapsedSinceSync;
+  const progressSec = durationSec > 0 ? Math.min(durationSec, rawProgress) : rawProgress;
+  const remainingSec = durationSec > 0 ? Math.max(0, durationSec - progressSec) : 0;
   const pct = durationSec > 0 ? Math.min(100, (progressSec / durationSec) * 100) : 0;
-
-  const refreshLive = async () => {
-    try {
-      const updated = await mediaService.getMediaSession();
-      setLiveMedia(updated);
-    } catch {
-      // ignore
-    }
-  };
-
-  const handlePlayPause = async () => {
-    if (isLive) {
-      await mediaService.playPause();
-      await refreshLive();
-    } else {
-      toggleSimPlaying();
-    }
-  };
-
-  const handleNext = async () => {
-    if (isLive) {
-      await mediaService.next();
-      await refreshLive();
-    } else {
-      nextSimTrack();
-    }
-  };
-
-  const handlePrev = async () => {
-    if (isLive) {
-      await mediaService.previous();
-      await refreshLive();
-    } else {
-      prevSimTrack();
-    }
-  };
+  const subtitle = session.artist || session.album || session.source_app || "Now Playing";
 
   return (
-    <div className="flex h-full w-full flex-col justify-between pr-1">
-      {/* Top Row: Live Spotify Album Art + Track Info + Crisp White Audio Bars */}
+    <div data-testid="media-live-view" className="flex h-full w-full flex-col justify-between pr-1">
+      {/* Top Row: Album Art + Live Track Info + Waveform */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          {isLive && liveMedia.thumbnail_data_url ? (
+          {session.thumbnail_data_url ? (
             <img
-              src={liveMedia.thumbnail_data_url}
-              alt={title}
+              src={session.thumbnail_data_url}
+              alt={session.title}
+              data-testid="media-artwork-img"
               className="h-12 w-12 shrink-0 rounded-xl border border-white/10 object-cover"
             />
           ) : (
             <div
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/10"
-              style={{
-                background: `linear-gradient(145deg, ${fallbackTrack.accentFrom}, ${fallbackTrack.accentTo})`,
-              }}
+              data-testid="media-artwork-fallback"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#161618]"
             >
-              <Disc3 className={`h-6 w-6 text-white/85 ${playing ? "animate-spin" : ""}`} />
+              <Disc3
+                className={`h-6 w-6 text-[#F58220] ${playing ? "animate-spin" : ""}`}
+              />
             </div>
           )}
           <div className="min-w-0">
-            <p className="truncate text-[14px] font-semibold text-white">{title}</p>
-            <p className="truncate text-[12px] text-[#8E8E93]">{artist}</p>
+            <p data-testid="media-title" className="truncate text-[14px] font-semibold text-white">
+              {session.title}
+            </p>
+            <p data-testid="media-artist" className="truncate text-[12px] text-[#8E8E93]">
+              {subtitle}
+            </p>
           </div>
         </div>
 
-        {/* Crisp white audio bars */}
-        <div className="flex h-5 items-center gap-[3px] pr-1" aria-label="Simulated audio bars">
+        {/* Crisp white/orange waveform bars */}
+        <div className="flex h-5 items-center gap-[3px] pr-1" aria-label="Media waveform">
           {[8, 16, 11, 14].map((h, i) => (
             <motion.span
               key={i}
-              className="w-[2.5px] rounded-full bg-white/85"
+              className={`w-[2.5px] rounded-full ${playing ? "bg-[#F58220]" : "bg-white/40"}`}
               animate={
                 playing ? { height: [4, h, 6, Math.max(5, h - 4), 4] } : { height: 4 }
               }
@@ -132,37 +155,40 @@ export function MediaView() {
         </div>
       </div>
 
-      {/* Middle Row: Elapsed + Slim Progress Bar + Remaining */}
+      {/* Middle Row: Elapsed + Scrubbable Progress Bar + Remaining */}
       <div className="flex items-center gap-2.5">
-        <span className="w-8 text-[10px] tabular-nums text-[#8E8E93]">
-          {formatSec(progressSec)}
+        <span data-testid="media-elapsed" className="w-8 text-[10px] tabular-nums text-[#8E8E93]">
+          {formatMediaTime(progressSec)}
         </span>
         <div className="relative flex flex-1 items-center">
           <div className="h-[4px] w-full overflow-hidden rounded-full bg-white/20">
             <div className="h-full rounded-full bg-white/85" style={{ width: `${pct}%` }} />
           </div>
-          {!isLive && (
+          {durationSec > 0 && (
             <input
               type="range"
               aria-label="Media progress"
               min={0}
               max={durationSec}
-              value={progressSec}
-              onChange={(e) => seekMedia(Number(e.target.value))}
-              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+              value={Math.floor(progressSec)}
+              onChange={(e) => void seek(Number(e.target.value))}
+              className="absolute inset-0 h-5 w-full -translate-y-1.5 cursor-pointer opacity-0"
             />
           )}
         </div>
-        <span className="w-9 text-right text-[10px] tabular-nums text-[#8E8E93]">
-          -{formatSec(remainingSec)}
+        <span
+          data-testid="media-remaining"
+          className="w-9 text-right text-[10px] tabular-nums text-[#8E8E93]"
+        >
+          -{formatMediaTime(remainingSec)}
         </span>
       </div>
 
-      {/* Bottom Row: Clean Centered White Playback Controls */}
+      {/* Bottom Row: Clean Centered White Transport Controls */}
       <div className="flex items-center justify-center gap-9 pb-0.5">
         <button
           type="button"
-          onClick={() => void handlePrev()}
+          onClick={() => void previousTrack()}
           aria-label="Previous track"
           className="text-white/90 transition-transform hover:scale-110 hover:text-white"
         >
@@ -170,7 +196,7 @@ export function MediaView() {
         </button>
         <button
           type="button"
-          onClick={() => void handlePlayPause()}
+          onClick={() => void playPause()}
           aria-label={playing ? "Pause media" : "Play media"}
           className="text-white transition-transform hover:scale-110"
         >
@@ -182,7 +208,7 @@ export function MediaView() {
         </button>
         <button
           type="button"
-          onClick={() => void handleNext()}
+          onClick={() => void nextTrack()}
           aria-label="Next track"
           className="text-white/90 transition-transform hover:scale-110 hover:text-white"
         >
