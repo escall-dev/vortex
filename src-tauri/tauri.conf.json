@@ -33,6 +33,7 @@
   },
   "bundle": {
     "active": true,
+    "createUpdaterArtifacts": true,
     "targets": ["nsis"],
     "publisher": "VORTEX",
     "shortDescription": "Lightweight Windows 11 Dynamic Island desktop companion",
@@ -51,6 +52,17 @@
         "startMenuFolder": "VORTEX Dynamic Island",
         "compression": "lzma"
       }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDBBNEVCNjI2MEI5NkJEQTUKUldTbHZaWUxKclpPQ2tXTUcrUWR4SkpHQzVRMVYzVDkzMHYxUTVPVFFiWHVsUktsT2ZjSVh2N3cK",
+      "windows": {
+        "installMode": "passive"
+      },
+      "endpoints": [
+        "https://github.com/escall-dev/vortex/releases/latest/download/latest.json"
+      ]
     }
   }
 }

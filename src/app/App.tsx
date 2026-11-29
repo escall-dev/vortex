@@ -15,6 +15,7 @@ import { useNotificationSync } from "../hooks/useNotificationSync";
 import { useSettingsSync } from "../hooks/useSettingsSync";
 import { useSimulatedActivity } from "../hooks/useSimulatedActivity";
 import { useSystemSync } from "../hooks/useSystemSync";
+import { useUpdaterSync } from "../hooks/useUpdaterSync";
 import {
   subscribeToGlobalShortcut,
   subscribeToVisibilityChanges,
@@ -94,7 +95,7 @@ export function App() {
     return () => {
       unsubscribeVisibility();
       unsubscribeShortcut();
-      window.removeEventListener("keydown", onKeyDown);
+       window.removeEventListener("keydown", onKeyDown);
       interactionEngine.dispose();
     };
   }, []);
@@ -108,6 +109,7 @@ export function App() {
   useAiUsageSync();
   useClipboardSync();
   useSettingsSync();
+  useUpdaterSync();
 
   const handleExpand = useCallback(() => {
     void interactionEngine.expandIsland("user_expand");

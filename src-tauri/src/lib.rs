@@ -21,6 +21,8 @@ pub fn run() {
             let _ = window_manager::open_and_focus(app);
         }))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .manage(IslandState::default())
         .manage(SystemMonitorState::default())
         .manage(MediaMonitorState::default())

@@ -15,6 +15,7 @@ import { useAiUsageStore } from "../../../stores/useAiUsageStore";
 import { useAudioStore } from "../../../stores/useAudioStore";
 import { useClipboardStore } from "../../../stores/useClipboardStore";
 import { useSettingsStore } from "../../../stores/useSettingsStore";
+import { useUpdaterStore } from "../../../stores/useUpdaterStore";
 import { useWidgetsStore } from "../../../stores/useWidgetsStore";
 import { useMediaStore } from "../../../stores/useMediaStore";
 import { useNotificationStore } from "../../../stores/useNotificationStore";
@@ -697,6 +698,7 @@ class IslandInteractionEngine {
     useAiUsageStore.getState()._reset();
     useClipboardStore.getState()._reset();
     useSettingsStore.getState()._reset();
+    useUpdaterStore.getState()._reset();
     const resolvedDock: DockMode =
       initialDockMode ?? (initialState === "HIDDEN" ? "BUMP" : "NOTCH");
     const snap = createInitialMachineSnapshot(initialState);

@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useRef, type PointerEvent, type WheelEvent } from "react";
 import type { DockMode } from "../../../types/island";
 import { useSettingsStore } from "../../../stores/useSettingsStore";
+import { useUpdaterStore } from "../../../stores/useUpdaterStore";
 import { getFadeTransition } from "../animations/animationConfig";
 import type { IslandPresentationState } from "../engine/islandStateMachine";
 import type { EventPriority, IslandEvent } from "../events/eventTypes";
@@ -60,6 +61,7 @@ export function ExpandedView({
 }: ExpandedViewProps) {
   const isPinned = machineState === "PINNED";
   const enabledModules = useSettingsStore((s) => s.settings.enabledModules);
+  const updateAvailable = useUpdaterStore((s) => s.status === "available");
   const visibleViews = EXPANDED_VIEWS.filter(
     (v) => v.id === "settings" || enabledModules.includes(v.id),
   );
@@ -252,6 +254,7 @@ export function ExpandedView({
       >
         {visibleViews.map((view) => {
           const isActive = view.id === activeViewId;
+          const showUpdateDot = view.id === "settings" && updateAvailable;
           return (
             <button
               key={view.id}
@@ -259,12 +262,15 @@ export function ExpandedView({
               role="tab"
               aria-selected={isActive}
               aria-label={`Switch to ${view.label}`}
-              title={view.label}
+              title={showUpdateDot ? `${view.label} (Update available)` : view.label}
+              data-update-available={showUpdateDot ? "true" : undefined}
               onClick={() => onSelectView(view.id)}
               className={`w-[3px] rounded-full transition-all duration-200 ${
                 isActive
                   ? "h-3.5 bg-white"
-                  : "h-1 bg-white/25 hover:bg-white/55"
+                  : showUpdateDot
+                    ? "h-2 bg-[var(--vortex-accent)]"
+                    : "h-1 bg-white/25 hover:bg-white/55"
               }`}
             />
           );

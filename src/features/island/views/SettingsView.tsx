@@ -1,4 +1,5 @@
-import { RotateCcw, Settings } from "lucide-react";
+import { Download, RefreshCw, RotateCcw, Settings } from "lucide-react";
+import { useEffect } from "react";
 import {
   ACCENT_PRESETS,
   AUTO_DISMISS_PRESETS,
@@ -8,6 +9,7 @@ import {
   type ReducedMotionSetting,
 } from "../../../services/native/settingsService";
 import { useSettingsStore } from "../../../stores/useSettingsStore";
+import { useUpdaterStore } from "../../../stores/useUpdaterStore";
 import { EXPANDED_VIEWS } from "./viewRegistry";
 
 const TOGGLEABLE_MODULES = EXPANDED_VIEWS.filter((v) => v.id !== "settings");
@@ -18,6 +20,24 @@ export function SettingsView() {
   const updateSettings = useSettingsStore((s) => s.updateSettings);
   const toggleModule = useSettingsStore((s) => s.toggleModule);
   const resetSettings = useSettingsStore((s) => s.resetSettings);
+
+  const currentVersion = useUpdaterStore((s) => s.currentVersion);
+  const updateStatus = useUpdaterStore((s) => s.status);
+  const availableVersion = useUpdaterStore((s) => s.availableVersion);
+  const progressPercent = useUpdaterStore((s) => s.progressPercent);
+  const updaterError = useUpdaterStore((s) => s.error);
+  const loadCurrentVersion = useUpdaterStore((s) => s.loadCurrentVersion);
+  const checkForUpdates = useUpdaterStore((s) => s.checkForUpdates);
+  const installAndRestart = useUpdaterStore((s) => s.installAndRestart);
+
+  useEffect(() => {
+    void loadCurrentVersion();
+  }, [loadCurrentVersion]);
+
+  const isBusyUpdating =
+    updateStatus === "checking" ||
+    updateStatus === "downloading" ||
+    updateStatus === "installing";
 
   return (
     <div
@@ -269,6 +289,117 @@ export function SettingsView() {
               );
             })}
           </div>
+        </section>
+
+        {/* Section 4: Updates */}
+        <section
+          aria-label="Updates settings"
+          className="flex flex-col gap-2 rounded-2xl bg-[#161618] px-3 py-2"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[9px] font-semibold uppercase tracking-wider text-[#6E6E73]">
+              Updates
+            </span>
+            <span
+              data-testid="current-app-version"
+              className="text-[9px] font-medium text-[#8E8E93]"
+            >
+              v{currentVersion}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              {updateStatus === "available" && availableVersion && (
+                <span className="block truncate text-[10px] font-medium text-white">
+                  v{availableVersion} available
+                </span>
+              )}
+              {updateStatus === "up-to-date" && (
+                <span className="block truncate text-[10px] text-[#8E8E93]">
+                  You&apos;re up to date
+                </span>
+              )}
+              {updateStatus === "checking" && (
+                <span className="block truncate text-[10px] text-[#8E8E93]">
+                  Checking for updates…
+                </span>
+              )}
+              {updateStatus === "downloading" && (
+                <span className="block truncate text-[10px] text-white/90">
+                  {progressPercent !== null
+                    ? `Downloading… ${progressPercent}%`
+                    : "Downloading update…"}
+                </span>
+              )}
+              {updateStatus === "installing" && (
+                <span className="block truncate text-[10px] text-white/90">
+                  Installing &amp; restarting…
+                </span>
+              )}
+              {updateStatus === "error" && updaterError && (
+                <span
+                  role="status"
+                  className="block truncate text-[10px] text-[#FF9F0A]"
+                  title={updaterError}
+                >
+                  {updaterError}
+                </span>
+              )}
+              {updateStatus === "idle" && (
+                <span className="block truncate text-[10px] text-[#8E8E93]">
+                  GitHub Releases
+                </span>
+              )}
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1">
+              {updateStatus === "available" ? (
+                <button
+                  type="button"
+                  onClick={() => void installAndRestart()}
+                  aria-label="Install and Restart"
+                  className="flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[9px] font-semibold text-black transition-opacity hover:opacity-90"
+                  style={{ backgroundColor: "var(--vortex-accent)" }}
+                >
+                  <Download className="h-2.5 w-2.5" />
+                  <span>Install and Restart</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={isBusyUpdating}
+                  onClick={() => void checkForUpdates({ silent: false })}
+                  aria-label="Check for Updates"
+                  className="flex items-center gap-1 rounded-full bg-black px-2 py-0.5 text-[9px] font-medium text-white transition-colors hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <RefreshCw
+                    className={`h-2.5 w-2.5 ${updateStatus === "checking" ? "animate-spin" : ""}`}
+                  />
+                  <span>Check for Updates</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {(updateStatus === "downloading" || updateStatus === "installing") && (
+            <div
+              role="progressbar"
+              aria-label="Update download progress"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progressPercent ?? 0}
+              className="h-1 w-full overflow-hidden rounded-full bg-black"
+            >
+              <div
+                className="h-full rounded-full transition-all duration-150"
+                style={{
+                  width: `${progressPercent ?? 100}%`,
+                  backgroundColor: "var(--vortex-accent)",
+                }}
+              />
+            </div>
+          )}
         </section>
       </div>
     </div>
