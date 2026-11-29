@@ -11,6 +11,7 @@ import {
   useIslandStore,
   type IslandDimensions,
 } from "../../../stores/useIslandStore";
+import { useAiUsageStore } from "../../../stores/useAiUsageStore";
 import { useAudioStore } from "../../../stores/useAudioStore";
 import { useWidgetsStore } from "../../../stores/useWidgetsStore";
 import { useMediaStore } from "../../../stores/useMediaStore";
@@ -612,6 +613,7 @@ class IslandInteractionEngine {
     useMediaStore.getState()._reset();
     useNotificationStore.getState()._reset();
     useAudioStore.getState()._reset();
+    useAiUsageStore.getState()._reset();
     const resolvedDock: DockMode =
       initialDockMode ?? (initialState === "HIDDEN" ? "BUMP" : "NOTCH");
     const snap = createInitialMachineSnapshot(initialState);

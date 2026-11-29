@@ -6,6 +6,7 @@ import { interactionEngine } from "../features/island/engine/interactionEngine";
 import type { EventPriority } from "../features/island/events/eventTypes";
 import { useReducedMotionPreference } from "../features/island/hooks/useReducedMotionPreference";
 import type { ExpandedViewId } from "../features/island/views/viewRegistry";
+import { useAiUsageSync } from "../hooks/useAiUsageSync";
 import { useAudioSync } from "../hooks/useAudioSync";
 import { useClock } from "../hooks/useClock";
 import { useMediaSync } from "../hooks/useMediaSync";
@@ -100,6 +101,7 @@ export function App() {
   useSystemSync();
   useNotificationSync();
   useAudioSync();
+  useAiUsageSync();
 
   const handleExpand = useCallback(() => {
     void interactionEngine.expandIsland("user_expand");

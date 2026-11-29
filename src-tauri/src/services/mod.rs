@@ -1,3 +1,4 @@
+pub mod ai_usage;
 pub mod audio;
 pub mod connectivity;
 pub mod media;

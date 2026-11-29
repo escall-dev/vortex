@@ -4,6 +4,7 @@ pub mod state;
 
 use tauri::{Manager, RunEvent, WindowEvent};
 
+use crate::services::ai_usage::{self, AiUsageMonitorState};
 use crate::services::audio::{self, AudioMonitorState};
 use crate::services::media::{self, MediaMonitorState};
 use crate::services::notifications::{self, NotificationCenterState};
@@ -23,6 +24,7 @@ pub fn run() {
         .manage(MediaMonitorState::default())
         .manage(NotificationCenterState::default())
         .manage(AudioMonitorState::default())
+        .manage(AiUsageMonitorState::default())
         .invoke_handler(tauri::generate_handler![
             commands::window::show_island,
             commands::window::hide_island,
@@ -33,6 +35,7 @@ pub fn run() {
             commands::window::move_island,
             commands::window::set_dock_mode,
             commands::window::get_island_status,
+            commands::ai_usage::get_ai_usage_snapshot,
             commands::audio::get_audio_snapshot,
             commands::audio::set_master_volume,
             commands::audio::set_master_mute,
@@ -84,6 +87,7 @@ pub fn run() {
             media::start_media_monitor(&handle);
             notifications::start_notification_monitor(&handle);
             audio::start_audio_monitor(&handle);
+            ai_usage::start_ai_usage_monitor(&handle);
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -91,6 +95,7 @@ pub fn run() {
 
     app.run(|app_handle, event| {
         if let RunEvent::Exit = event {
+            ai_usage::shutdown_ai_usage_monitor(app_handle);
             audio::shutdown_audio_monitor(app_handle);
             notifications::shutdown_notification_monitor(app_handle);
             media::shutdown_media_monitor(app_handle);

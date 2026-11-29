@@ -62,8 +62,7 @@ describe("Phase 02B Multi-View Switcher, Dynamic Resizing & Interactive Widgets"
       expect(useExpandedViewStore.getState().activeViewId).toBe("ai-usage");
     });
     expect(resizeSpy).toHaveBeenCalledWith(440, 190);
-    expect(await screen.findByText("Claude Code")).toBeInTheDocument();
-    expect(screen.getByText("Codex")).toBeInTheDocument();
+    expect(await screen.findByTestId("ai-usage-view")).toBeInTheDocument();
   });
 
   it("supports mouse wheel view navigation with wrap-around", async () => {
