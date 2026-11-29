@@ -50,7 +50,8 @@
         "installMode": "currentUser",
         "displayLanguageSelector": false,
         "startMenuFolder": "VORTEX Dynamic Island",
-        "compression": "lzma"
+        "compression": "lzma",
+        "installerIcon": "icons/icon.ico"
       }
     }
   },
