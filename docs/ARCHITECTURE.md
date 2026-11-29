@@ -7,33 +7,30 @@
 
 ## 1. Architectural Layers
 
-1. **Presentation Layer (`src/components/`, `src/app/`, `src/styles/`)**
-   - `IslandContainer.tsx`: Renders the `380 × 64 px` (`rounded-[32px]`) dark graphite translucent pill with electric blue/cyan rim glow and Motion entrance.
-   - `CompactView.tsx` & `ActivityIndicator.tsx`: Renders VORTEX branding, simulated activity status/bars, and local `HH:MM` clock.
-   - Never imports or calls Windows APIs or raw Tauri `invoke` directly.
-2. **Application Layer (`src/stores/`, `src/hooks/`, `src/services/`)**
-   - `useIslandStore` (Zustand): Holds `visible`, `alwaysOnTop`, `initialized`, and `simulatedActivity`.
-   - `useClock` & `useSimulatedActivity`: Automatically pause background `setInterval` timers while `visible === false`.
-   - `services/native/windowService.ts`: Typed Tauri `invoke` wrappers with safe non-Tauri fallback for Vitest.
-   - `services/events/islandEvents.ts`: Typed `island://visibility-changed` listener with cancellation flag for React 19 StrictMode unmount safety.
+1. **Presentation Layer (`src/components/`, `src/features/island/components/`, `src/app/`, `src/styles/`)**
+   - `IslandContainer.tsx`: Renders the floating pill (`380 × 64 px` Compact / `440 × 176 px` Expanded), Motion for React state variants, reduced-motion support, and hover/focus interaction hooks.
+   - `CompactView.tsx` & `ActivityIndicator.tsx`: Click-to-expand compact bar with VORTEX branding, simulated activity status, active event title preview, pin indicator, and local `HH:MM` clock.
+   - `ExpandedView.tsx`, `IslandControls.tsx`, `EventPresentation.tsx`: Expanded surface with Pin/Unpin, Collapse, priority-badged event presentation, queue counter, and simulated event triggers.
+   - Components never mutate the state machine or invoke Windows/Tauri APIs directly; all actions route through `interactionEngine`.
+
+2. **Interaction Engine & Application Layer (`src/features/island/`, `src/stores/`, `src/services/`)**
+   - **State Machine (`engine/islandStateMachine.ts`):** Pure, validated 6-state machine (`HIDDEN`, `APPEARING`, `COMPACT`, `EXPANDED`, `PINNED`, `DISMISSING`) with explicit transition table, metadata tracking (`previousState`, `targetState`, `transitionReason`, `transitionTimestamp`), and invalid-transition rejection.
+   - **Event Coordinator (`events/eventCoordinator.ts`, `eventQueue.ts`, `eventPriority.ts`):** Deterministic 4-tier priority queue (`CRITICAL > HIGH > NORMAL > LOW`) with `dedupeKey` deduplication, expiration pruning, higher-priority interruption, critical-event protection, and configurable hide policy (`preserve_critical`).
+   - **Transition Controller (`engine/transitionController.ts`):** Lifecycle-safe scheduling for appearance, dismissal, and auto-dismissal timers (paused while hovering/interacting in `EXPANDED`, disabled in `PINNED`).
+   - **Interaction Engine (`engine/interactionEngine.ts`):** Centralized facade exposing `showIsland`, `hideIsland`, `expandIsland`, `collapseIsland`, `pinIsland`, `unpinIsland`, `toggleIsland`, `dispatchIslandEvent`, and `dismissCurrentEvent`, synchronizing Zustand stores and native Tauri window state with failure rollback.
+   - **Zustand Stores (`src/stores/`):** Separated into `useIslandStore` (presentation & window mirror), `useEventStore` (active event & queue), and `useInteractionStore` (hover/interaction, reduced motion, auto-dismiss, hide policy).
+
 3. **Native Integration Layer (`src-tauri/src/`)**
-   - Compiled as a desktop `rlib` + `vortex.exe` binary (`src-tauri/Cargo.toml`).
-   - Owns all windowing, multi-monitor DPI positioning, system tray, single-instance enforcement, and OS lifecycle.
+   - `main.rs` / `lib.rs`: Tauri builder with `tauri-plugin-single-instance`, `tauri-plugin-global-shortcut`, tray setup, `CloseRequested` close-to-hide interception, and `ScaleFactorChanged` re-centering.
+   - `state/island_state.rs`: `IslandConfig`, dynamic `active_width`/`active_height` runtime tracking, and `validate_island_dimensions` bounds checks (`240–720 × 48–400`).
+   - `services/positioning.rs`: Pure DPI-aware top-center coordinate calculation with off-screen clamping for both Compact (`380 × 64`) and Expanded (`440 × 176`) dimensions.
+   - `services/window_manager.rs`: Centralized `show`, `hide`, `toggle`, `is_visible`, `recenter`, `resize`, `open_and_focus`, `get_status`, and event emitters.
+   - `services/shortcut.rs`: Global `Ctrl+Shift+V` shortcut emitting `island://shortcut-triggered` to the interaction engine.
+   - `services/tray.rs`: Windows system tray (`Open VORTEX`, `Show Island`, `Hide Island`, `Exit VORTEX`).
 
 ---
 
-## 2. Backend Module Layout (`src-tauri/src/`)
-
-- `main.rs` / `lib.rs`: Application bootstrap, `tauri-plugin-single-instance` registration (focuses and re-centers existing island on second launch), `IslandState` registration, tray initialization, `WindowEvent::CloseRequested` close-to-tray interception (`api.prevent_close()` + `window_manager::hide`), and `WindowEvent::ScaleFactorChanged` auto-recentering.
-- `state/island_state.rs`: `IslandConfig` (`width: 380.0`, `height: 64.0`, `top_offset: 12.0`), mutex-protected `IslandRuntimeState`, and serializable `IslandStatus`.
-- `services/positioning.rs`: Pure `calculate_top_center_position` function with DPI scaling and monitor-bounds clamping + `position_island_top_center` using `primary_monitor()` (falling back to `current_monitor()`).
-- `services/window_manager.rs`: Centralized `show`, `hide`, `toggle`, `is_visible`, `recenter`, `open_and_focus`, and `get_status`, emitting `island://visibility-changed`.
-- `services/tray.rs`: System tray icon (`"VORTEX Dynamic Island"`) and menu (`Open VORTEX`, `Show Island`, `Hide Island`, separator, `Exit VORTEX`), plus left-click visibility toggle.
-- `commands/window.rs`: Typed `#[tauri::command]` endpoints delegating to `window_manager`.
-
----
-
-## 3. IPC Contract (Phase 01)
+## 2. IPC Contract (Phase 02)
 
 ### Commands (Frontend -> Rust)
 - `show_island() -> Result<(), String>`
@@ -41,14 +38,16 @@
 - `toggle_island() -> Result<bool, String>`
 - `get_island_visibility() -> Result<bool, String>`
 - `recenter_island() -> Result<(), String>`
+- `resize_island(width: f64, height: f64) -> Result<IslandStatus, String>`
 - `get_island_status() -> Result<IslandStatus, String>`
 
 ### Events (Rust -> Frontend)
 - `island://visibility-changed` — payload `{ visible: boolean, always_on_top: boolean }`
+- `island://shortcut-triggered` — payload `{ shortcut: string }`
 
 ---
 
-## 4. Architecture Diagrams
+## 3. Architecture Diagrams
 
 - [System Architecture](diagrams/system-architecture.mmd)
 - [Island State Machine](diagrams/island-state-machine.mmd)

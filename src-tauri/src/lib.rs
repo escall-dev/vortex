@@ -4,7 +4,7 @@ pub mod state;
 
 use tauri::{Manager, WindowEvent};
 
-use crate::services::{tray, window_manager};
+use crate::services::{shortcut, tray, window_manager};
 use crate::state::IslandState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -13,6 +13,7 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             let _ = window_manager::open_and_focus(app);
         }))
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(IslandState::default())
         .invoke_handler(tauri::generate_handler![
             commands::window::show_island,
@@ -20,12 +21,14 @@ pub fn run() {
             commands::window::toggle_island,
             commands::window::get_island_visibility,
             commands::window::recenter_island,
+            commands::window::resize_island,
             commands::window::get_island_status,
         ])
         .setup(|app| {
             let handle = app.handle().clone();
 
             tray::init_tray(&handle)?;
+            shortcut::init_global_shortcut(&handle);
 
             if let Some(island_window) = app.get_webview_window(window_manager::ISLAND_WINDOW_LABEL) {
                 let event_handle = handle.clone();

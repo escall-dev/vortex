@@ -31,6 +31,19 @@ export const windowService = {
     await invoke<void>("recenter_island");
   },
 
+  async resizeIsland(width: number, height: number): Promise<IslandStatus> {
+    if (!hasTauriRuntime()) {
+      return {
+        visible: true,
+        always_on_top: true,
+        width,
+        height,
+        top_offset: 12,
+      };
+    }
+    return invoke<IslandStatus>("resize_island", { width, height });
+  },
+
   async getIslandStatus(): Promise<IslandStatus> {
     if (!hasTauriRuntime()) {
       return {

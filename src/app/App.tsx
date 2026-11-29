@@ -1,44 +1,160 @@
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { CompactView } from "../components/island/CompactView";
 import { IslandContainer } from "../components/island/IslandContainer";
+import { ExpandedView } from "../features/island/components/ExpandedView";
+import { interactionEngine } from "../features/island/engine/interactionEngine";
+import type { EventPriority } from "../features/island/events/eventTypes";
+import { useReducedMotionPreference } from "../features/island/hooks/useReducedMotionPreference";
 import { useClock } from "../hooks/useClock";
 import { useSimulatedActivity } from "../hooks/useSimulatedActivity";
-import { subscribeToVisibilityChanges } from "../services/events/islandEvents";
-import { windowService } from "../services/native/windowService";
+import {
+  subscribeToGlobalShortcut,
+  subscribeToVisibilityChanges,
+} from "../services/events/islandEvents";
+import { useEventStore } from "../stores/useEventStore";
 import { useIslandStore } from "../stores/useIslandStore";
+
+const SIMULATED_EVENT_TEMPLATES: Record<
+  EventPriority,
+  { title: string; subtitle: string; dedupeKey: string }
+> = {
+  CRITICAL: {
+    title: "Simulated Critical Alert",
+    subtitle: "Requires explicit dismissal or expiration",
+    dedupeKey: "sim-critical",
+  },
+  HIGH: {
+    title: "Simulated Priority Update",
+    subtitle: "High-priority event interrupts lower activity",
+    dedupeKey: "sim-high",
+  },
+  NORMAL: {
+    title: "Simulated Activity Notice",
+    subtitle: "Standard contextual status update",
+    dedupeKey: "sim-normal",
+  },
+  LOW: {
+    title: "Simulated Routine Tick",
+    subtitle: "Low-priority background update",
+    dedupeKey: "sim-low",
+  },
+};
 
 export function App() {
   const visible = useIslandStore((state) => state.visible);
-  const setVisible = useIslandStore((state) => state.setVisible);
-  const setStatus = useIslandStore((state) => state.setStatus);
+  const machineState = useIslandStore((state) => state.currentState);
+  const activeEvent = useEventStore((state) => state.activeEvent);
+  const queuedCount = useEventStore((state) => state.queue.length);
+  const reducedMotion = useReducedMotionPreference();
 
   useEffect(() => {
-    let active = true;
+    void interactionEngine.initialize();
 
-    void windowService.getIslandStatus().then((status) => {
-      if (active) {
-        setStatus(status);
-      }
+    const unsubscribeVisibility = subscribeToVisibilityChanges((payload) => {
+      interactionEngine.syncFromNativeVisibility(
+        payload.visible,
+        payload.always_on_top,
+      );
     });
 
-    const unsubscribe = subscribeToVisibilityChanges((payload) => {
-      if (active) {
-        setVisible(payload.visible);
-      }
+    const unsubscribeShortcut = subscribeToGlobalShortcut(() => {
+      void interactionEngine.toggleIsland("global_shortcut");
     });
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        const current = useIslandStore.getState().currentState;
+        if (current === "EXPANDED") {
+          event.preventDefault();
+          void interactionEngine.collapseIsland("user_escape");
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
 
     return () => {
-      active = false;
-      unsubscribe();
+      unsubscribeVisibility();
+      unsubscribeShortcut();
+      window.removeEventListener("keydown", onKeyDown);
+      interactionEngine.dispose();
     };
-  }, [setStatus, setVisible]);
+  }, []);
 
   const time = useClock(visible);
   const activity = useSimulatedActivity(visible);
 
+  const handleExpand = useCallback(() => {
+    void interactionEngine.expandIsland("user_expand");
+  }, []);
+
+  const handleCollapse = useCallback(() => {
+    void interactionEngine.collapseIsland("user_collapse");
+  }, []);
+
+  const handleTogglePin = useCallback(() => {
+    const current = useIslandStore.getState().currentState;
+    if (current === "PINNED") {
+      void interactionEngine.unpinIsland("user_unpin");
+    } else {
+      void interactionEngine.pinIsland("user_pin");
+    }
+  }, []);
+
+  const handleDismissEvent = useCallback(() => {
+    interactionEngine.dismissCurrentEvent("user_hide");
+  }, []);
+
+  const handleSimulateEvent = useCallback((priority: EventPriority) => {
+    const template = SIMULATED_EVENT_TEMPLATES[priority];
+    void interactionEngine.dispatchIslandEvent({
+      priority,
+      dedupeKey: template.dedupeKey,
+      title: template.title,
+      subtitle: template.subtitle,
+      category: priority === "CRITICAL" ? "alert" : "activity",
+    });
+  }, []);
+
+  const handleHoverChange = useCallback((hovered: boolean) => {
+    interactionEngine.setHovered(hovered);
+  }, []);
+
+  const handleFocusChange = useCallback((interacting: boolean) => {
+    interactionEngine.setInteracting(interacting);
+  }, []);
+
   return (
-    <IslandContainer visible={visible}>
-      <CompactView time={time} activity={activity} active={visible} />
+    <IslandContainer
+      visible={visible}
+      machineState={machineState}
+      reducedMotion={reducedMotion}
+      onHoverChange={handleHoverChange}
+      onFocusChange={handleFocusChange}
+    >
+      {machineState === "EXPANDED" ? (
+        <ExpandedView
+          time={time}
+          machineState={machineState}
+          activeEvent={activeEvent}
+          queuedCount={queuedCount}
+          reducedMotion={reducedMotion}
+          onTogglePin={handleTogglePin}
+          onCollapse={handleCollapse}
+          onDismissEvent={handleDismissEvent}
+          onSimulateEvent={handleSimulateEvent}
+        />
+      ) : (
+        <CompactView
+          time={time}
+          activity={activity}
+          active={visible}
+          isPinned={machineState === "PINNED"}
+          activeEvent={activeEvent}
+          onExpand={handleExpand}
+          onTogglePin={handleTogglePin}
+        />
+      )}
     </IslandContainer>
   );
 }

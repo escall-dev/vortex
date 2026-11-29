@@ -13,8 +13,8 @@
 | Phase | Name | Primary Deliverable | Status |
 | :--- | :--- | :--- | :--- |
 | 00 | Foundation | Environment, repository, toolchain, and documentation | Completed |
-| 01 | Island Core | Floating window, top-center positioning, compact UI, window manager, system tray | Implemented (Pending Human Visual Sign-Off) |
-| 02 | Interaction Engine | Explicit state machine, animations, event coordinator, shortcut, pinning, auto-dismiss | Planned |
+| 01 | Island Core | Floating window, top-center positioning, compact UI, window manager, system tray | Completed (Git Checkpoint Recorded) |
+| 02 | Interaction Engine | Explicit state machine, animations, event coordinator, shortcut, pinning, auto-dismiss | Implemented (Pending Human Visual Sign-Off) |
 | 03 | System Intelligence | CPU, RAM, battery, and network monitoring | Planned |
 | 04 | Media Integration | Windows GSMTC media controls and album art | Planned |
 | 05 | Notification Center | Application and external notifications with priority queue | Planned |

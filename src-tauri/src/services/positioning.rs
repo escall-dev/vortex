@@ -40,12 +40,14 @@ pub fn calculate_top_center_position(
     (clamped_x, clamped_y)
 }
 
-pub fn position_island_top_center(
+pub fn position_island_with_size(
     window: &WebviewWindow,
-    config: &IslandConfig,
+    logical_width: f64,
+    logical_height: f64,
+    top_offset: f64,
 ) -> Result<(), String> {
     window
-        .set_size(Size::Logical(LogicalSize::new(config.width, config.height)))
+        .set_size(Size::Logical(LogicalSize::new(logical_width, logical_height)))
         .map_err(|e| format!("failed to set island size: {e}"))?;
 
     let monitor = window
@@ -64,9 +66,9 @@ pub fn position_island_top_center(
         size.width,
         size.height,
         scale,
-        config.width,
-        config.height,
-        config.top_offset,
+        logical_width,
+        logical_height,
+        top_offset,
     );
 
     window
@@ -76,9 +78,17 @@ pub fn position_island_top_center(
     Ok(())
 }
 
+pub fn position_island_top_center(
+    window: &WebviewWindow,
+    config: &IslandConfig,
+) -> Result<(), String> {
+    position_island_with_size(window, config.width, config.height, config.top_offset)
+}
+
 #[cfg(test)]
 mod tests {
     use super::calculate_top_center_position;
+    use crate::state::validate_island_dimensions;
 
     #[test]
     fn centers_on_1080p_at_100_percent_scale() {
@@ -87,8 +97,20 @@ mod tests {
     }
 
     #[test]
+    fn centers_expanded_dimensions_at_100_and_125_percent_scale() {
+        // 100%: (1920 - 440) / 2 = 740
+        let (x_100, y_100) =
+            calculate_top_center_position(0, 0, 1920, 1080, 1.0, 440.0, 176.0, 12.0);
+        assert_eq!((x_100, y_100), (740, 12));
+
+        // 125%: 440 * 1.25 = 550, (1920 - 550) / 2 = 685, 12 * 1.25 = 15
+        let (x_125, y_125) =
+            calculate_top_center_position(0, 0, 1920, 1080, 1.25, 440.0, 176.0, 12.0);
+        assert_eq!((x_125, y_125), (685, 15));
+    }
+
+    #[test]
     fn accounts_for_125_percent_dpi_scaling() {
-        // 380 * 1.25 = 475, 12 * 1.25 = 15, (1920 - 475) / 2 = 722
         let (x, y) = calculate_top_center_position(0, 0, 1920, 1080, 1.25, 380.0, 64.0, 12.0);
         assert_eq!((x, y), (722, 15));
     }
@@ -121,5 +143,14 @@ mod tests {
     fn falls_back_safely_on_invalid_scale_factor() {
         let (x, y) = calculate_top_center_position(0, 0, 1920, 1080, 0.0, 380.0, 64.0, 12.0);
         assert_eq!((x, y), (770, 12));
+    }
+
+    #[test]
+    fn validates_resize_bounds() {
+        assert!(validate_island_dimensions(380.0, 64.0).is_ok());
+        assert!(validate_island_dimensions(440.0, 176.0).is_ok());
+        assert!(validate_island_dimensions(100.0, 64.0).is_err());
+        assert!(validate_island_dimensions(380.0, 999.0).is_err());
+        assert!(validate_island_dimensions(f64::NAN, 64.0).is_err());
     }
 }

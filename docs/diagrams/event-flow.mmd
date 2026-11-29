@@ -1,21 +1,32 @@
 sequenceDiagram
   actor User
-  participant Tray as Windows System Tray
-  participant WM as Rust WindowManager
-  participant Pos as PositioningService
-  participant Win as WebviewWindow ("island")
-  participant UI as React CompactView
+  participant Shortcut as Global Shortcut (Ctrl+Shift+V)
+  participant Engine as InteractionEngine
+  participant Coord as EventCoordinator / Queue
+  participant SM as IslandStateMachine
+  participant Win as Rust WindowManager
+  participant UI as React Island (Compact/Expanded)
 
-  User->>Tray: Click "Hide Island"
-  Tray->>WM: hide(app)
-  WM->>Win: hide()
-  WM-->>UI: emit "island://visibility-changed" { visible: false }
-  UI->>UI: Pause clock & activity timers
+  User->>UI: Click Compact Island
+  UI->>Engine: expandIsland("user_expand")
+  Engine->>Win: resize_island(440, 176)
+  Win-->>Engine: IslandStatus (440x176, top-center 12px)
+  Engine->>SM: COMPACT -> EXPANDED
+  SM-->>UI: Render ExpandedView (Motion transition)
 
-  User->>Tray: Click "Open VORTEX"
-  Tray->>WM: open_and_focus(app)
-  WM->>Pos: position_island_top_center(win, config)
-  Pos-->>WM: PhysicalPosition(top-center, 12px offset)
-  WM->>Win: set_always_on_top(true) + show() + set_focus()
-  WM-->>UI: emit "island://visibility-changed" { visible: true }
-  UI->>UI: Resume compact indicators
+  User->>UI: Trigger Simulated CRITICAL Event
+  UI->>Engine: dispatchIslandEvent(CRITICAL)
+  Engine->>Coord: Interrupt lower priority, enqueue interrupted event
+  Coord-->>UI: Render CRITICAL EventPresentation (no auto-dismiss)
+
+  User->>UI: Press Escape
+  UI->>Engine: collapseIsland("user_escape")
+  Engine->>SM: EXPANDED -> COMPACT
+  Engine->>Win: resize_island(380, 64)
+  Win-->>UI: Re-centered 380x64 CompactView
+
+  Shortcut->>Win: Global Ctrl+Shift+V pressed
+  Win-->>Engine: emit "island://shortcut-triggered"
+  Engine->>SM: COMPACT -> DISMISSING -> HIDDEN
+  Engine->>Win: hide_island()
+  Engine->>Coord: applyHidePolicy("preserve_critical")

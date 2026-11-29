@@ -39,3 +39,22 @@ This document records key architectural and engineering decisions for VORTEX Dyn
 - **Context:** Installing `Microsoft.VisualStudio.2022.BuildTools` via `winget` failed with `ShellExecute installer failed: 1602` because the execution environment runs non-elevated (`IsAdmin: False`) and could not complete UAC elevation. Additionally, linking a default `cdylib` (`vortex_lib.dll`) with MinGW `ld.exe` exceeded PE/COFF's 65,535 export ordinal limit (`error: export ordinal too large: 92765`).
 - **Decision:** Install `BrechtSanders.WinLibs.POSIX.UCRT` (GCC 16.2.0 / MinGW-w64) via `winget` in user space, switch Rust's default toolchain to `stable-x86_64-pc-windows-gnu`, and configure `src-tauri/Cargo.toml` `[lib]` with `crate-type = ["rlib"]` (removing unused mobile `staticlib`/`cdylib` targets).
 - **Consequences:** Rust unit tests, `cargo check`, and `npx tauri build --debug --no-bundle` compile and link cleanly on Windows 11 without requiring admin privileges. If MSVC is preferred later, installing VS 2022 Build Tools from an elevated shell allows switching back to `stable-x86_64-pc-windows-msvc` without code changes.
+
+## ADR-007: Centralized 6-State Interaction Engine & Separated Zustand Stores
+- **Status:** Accepted & Verified (Phase 02)
+- **Context:** Phase 02 introduces overlapping animations, event priorities, auto-dismissal timers, pinning, and keyboard triggers. Allowing React components to mutate presentation state directly would create conflicting transitions and timer leaks.
+- **Decision:** Implement a pure validated 6-state machine (`islandStateMachine.ts`), deterministic priority/dedup/expiration event coordinator (`eventCoordinator.ts`), and timer controller (`transitionController.ts`) behind a single `interactionEngine` facade, backed by three focused Zustand stores (`useIslandStore`, `useEventStore`, `useInteractionStore`).
+- **Consequences:** All transitions are validated and auditable, invalid transitions are rejected, and `CRITICAL` events are never silently dropped.
+
+## ADR-008: Dynamic Native Window Resizing (`380×64` Compact ↔ `440×176` Expanded)
+- **Status:** Accepted & Verified (Phase 02)
+- **Context:** Keeping a permanently large transparent window on Windows 11 intercepts mouse clicks on underlying desktop apps even when the island is compact.
+- **Decision:** Expose a centralized `resize_island(width, height)` Tauri command in `window_manager.rs` with strict bounds validation (`240–720 × 48–400`), updating runtime dimensions and re-centering the window at top-center (`12px` offset) using the primary monitor's scale factor.
+- **Consequences:** Desktop clicks below the compact pill remain unobstructed while Expanded view gets a clean `440 × 176 px` interactive surface.
+
+## ADR-009: Native Global Shortcut via `tauri-plugin-global-shortcut` (`Ctrl+Shift+V`)
+- **Status:** Accepted & Verified (Phase 02)
+- **Context:** A focus-only React `keydown` listener cannot wake VORTEX when hidden or unfocused. `Alt+Space` conflicts with the native Windows window menu.
+- **Decision:** Add `tauri-plugin-global-shortcut = "2"` in Rust (`src-tauri/src/services/shortcut.rs`), register `Ctrl+Shift+V` gracefully (logging a warning rather than panicking if already claimed), and emit `island://shortcut-triggered` to the centralized `interactionEngine`.
+- **Consequences:** True OS-level shortcut toggling without bypassing the frontend state machine.
+

@@ -1,11 +1,26 @@
 stateDiagram-v2
-  [*] --> HIDDEN : App initialized
-  HIDDEN --> APPEARING : Trigger / Show Island
-  APPEARING --> COMPACT : Entrance complete
-  COMPACT --> EXPANDED : User expand (Phase 02)
-  EXPANDED --> COMPACT : Collapse (Phase 02)
-  COMPACT --> PINNED : Pin toggle (Phase 02)
-  EXPANDED --> PINNED : Pin toggle (Phase 02)
-  PINNED --> COMPACT : Unpin (Phase 02)
-  COMPACT --> DISMISSING : Auto-dismiss / Hide Island
-  DISMISSING --> HIDDEN : Exit complete
+  [*] --> HIDDEN : App initialized (or native hidden)
+  [*] --> COMPACT : Phase 01/02 startup visible
+
+  HIDDEN --> APPEARING : user_show / global_shortcut / event_dispatch / native_sync
+
+  APPEARING --> COMPACT : animation_complete (default)
+  APPEARING --> EXPANDED : animation_complete (explicit destination)
+  APPEARING --> PINNED : animation_complete (explicit destination)
+  APPEARING --> DISMISSING : user_hide / global_shortcut
+
+  COMPACT --> EXPANDED : user_expand (click / keyboard)
+  COMPACT --> PINNED : user_pin
+  COMPACT --> DISMISSING : user_hide / global_shortcut / auto_dismiss
+
+  EXPANDED --> COMPACT : user_collapse / user_escape
+  EXPANDED --> PINNED : user_pin
+  EXPANDED --> DISMISSING : user_hide / global_shortcut
+
+  PINNED --> COMPACT : user_unpin / user_collapse
+  PINNED --> EXPANDED : user_expand
+  PINNED --> DISMISSING : user_hide / global_shortcut (auto_dismiss blocked)
+
+  DISMISSING --> HIDDEN : animation_complete (native hide + hidePolicy applied)
+  DISMISSING --> APPEARING : event_interrupt (HIGH/CRITICAL) / user_show
+  DISMISSING --> PINNED : user_pin (interrupts dismissal)

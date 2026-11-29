@@ -29,6 +29,11 @@ pub fn recenter_island(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
+pub fn resize_island(app: AppHandle, width: f64, height: f64) -> Result<IslandStatus, String> {
+    window_manager::resize(&app, width, height)
+}
+
+#[tauri::command]
 pub fn get_island_status(app: AppHandle) -> Result<IslandStatus, String> {
     window_manager::get_status(&app)
 }
