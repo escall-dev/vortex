@@ -8,6 +8,7 @@ import { useReducedMotionPreference } from "../features/island/hooks/useReducedM
 import type { ExpandedViewId } from "../features/island/views/viewRegistry";
 import { useAiUsageSync } from "../hooks/useAiUsageSync";
 import { useAudioSync } from "../hooks/useAudioSync";
+import { useClipboardSync } from "../hooks/useClipboardSync";
 import { useClock } from "../hooks/useClock";
 import { useMediaSync } from "../hooks/useMediaSync";
 import { useNotificationSync } from "../hooks/useNotificationSync";
@@ -102,6 +103,7 @@ export function App() {
   useNotificationSync();
   useAudioSync();
   useAiUsageSync();
+  useClipboardSync();
 
   const handleExpand = useCallback(() => {
     void interactionEngine.expandIsland("user_expand");

@@ -1,5 +1,6 @@
 pub mod ai_usage;
 pub mod audio;
+pub mod clipboard;
 pub mod connectivity;
 pub mod media;
 pub mod notifications;

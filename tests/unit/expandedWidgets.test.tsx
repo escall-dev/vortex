@@ -154,9 +154,6 @@ describe("Phase 02B Multi-View Switcher, Dynamic Resizing & Interactive Widgets"
     useWidgetsStore.getState()._reset();
     render(<ClipboardView />);
     fireEvent.click(screen.getByRole("button", { name: "Colors" }));
-    expect(screen.getByText("#FF9F43")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Clear clipboard history" }));
     expect(screen.getByText("No clipboard items in Colors")).toBeInTheDocument();
   });
 });

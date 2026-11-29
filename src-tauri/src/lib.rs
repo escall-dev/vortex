@@ -6,6 +6,7 @@ use tauri::{Manager, RunEvent, WindowEvent};
 
 use crate::services::ai_usage::{self, AiUsageMonitorState};
 use crate::services::audio::{self, AudioMonitorState};
+use crate::services::clipboard::{self, ClipboardMonitorState};
 use crate::services::media::{self, MediaMonitorState};
 use crate::services::notifications::{self, NotificationCenterState};
 use crate::services::system_monitor::{self, SystemMonitorState};
@@ -25,6 +26,7 @@ pub fn run() {
         .manage(NotificationCenterState::default())
         .manage(AudioMonitorState::default())
         .manage(AiUsageMonitorState::default())
+        .manage(ClipboardMonitorState::default())
         .invoke_handler(tauri::generate_handler![
             commands::window::show_island,
             commands::window::hide_island,
@@ -36,6 +38,11 @@ pub fn run() {
             commands::window::set_dock_mode,
             commands::window::get_island_status,
             commands::ai_usage::get_ai_usage_snapshot,
+            commands::clipboard::get_clipboard_history,
+            commands::clipboard::copy_clipboard_item,
+            commands::clipboard::toggle_pin_clipboard_item,
+            commands::clipboard::delete_clipboard_item,
+            commands::clipboard::clear_clipboard_history,
             commands::audio::get_audio_snapshot,
             commands::audio::set_master_volume,
             commands::audio::set_master_mute,
@@ -88,6 +95,7 @@ pub fn run() {
             notifications::start_notification_monitor(&handle);
             audio::start_audio_monitor(&handle);
             ai_usage::start_ai_usage_monitor(&handle);
+            clipboard::start_clipboard_monitor(&handle);
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -95,6 +103,7 @@ pub fn run() {
 
     app.run(|app_handle, event| {
         if let RunEvent::Exit = event {
+            clipboard::shutdown_clipboard_monitor(app_handle);
             ai_usage::shutdown_ai_usage_monitor(app_handle);
             audio::shutdown_audio_monitor(app_handle);
             notifications::shutdown_notification_monitor(app_handle);
