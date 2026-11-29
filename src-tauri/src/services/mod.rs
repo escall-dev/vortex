@@ -1,7 +1,9 @@
+pub mod audio;
 pub mod connectivity;
 pub mod media;
 pub mod notifications;
 pub mod positioning;
+pub mod quick_actions;
 pub mod shortcut;
 pub mod system_metrics;
 pub mod system_monitor;

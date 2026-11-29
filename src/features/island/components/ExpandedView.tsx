@@ -8,7 +8,6 @@ import { AiUsageView } from "../views/AiUsageView";
 import { CalendarView } from "../views/CalendarView";
 import { ClipboardView } from "../views/ClipboardView";
 import { MediaView } from "../views/MediaView";
-import { MixerView } from "../views/MixerView";
 import { NotificationsView } from "../views/NotificationsView";
 import { SoundView } from "../views/SoundView";
 import { StopwatchView } from "../views/StopwatchView";
@@ -164,8 +163,6 @@ export function ExpandedView({
         return <AiUsageView />;
       case "calendar":
         return <CalendarView />;
-      case "mixer":
-        return <MixerView />;
       case "clipboard":
         return <ClipboardView />;
     }

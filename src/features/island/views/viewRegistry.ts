@@ -9,7 +9,6 @@ export type ExpandedViewId =
   | "stopwatch"
   | "ai-usage"
   | "calendar"
-  | "mixer"
   | "clipboard";
 
 export type ViewHeightTier = "medium" | "standard" | "tall";
@@ -59,7 +58,6 @@ export const EXPANDED_VIEWS: readonly ExpandedViewDefinition[] = [
     height: 190,
   },
   { id: "calendar", label: "Calendar", tier: "tall", width: EXPANDED_VIEW_WIDTH, height: 230 },
-  { id: "mixer", label: "Volume Mixer", tier: "tall", width: EXPANDED_VIEW_WIDTH, height: 230 },
   { id: "clipboard", label: "Clipboard", tier: "tall", width: EXPANDED_VIEW_WIDTH, height: 230 },
 ];
 

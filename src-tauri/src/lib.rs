@@ -4,6 +4,7 @@ pub mod state;
 
 use tauri::{Manager, RunEvent, WindowEvent};
 
+use crate::services::audio::{self, AudioMonitorState};
 use crate::services::media::{self, MediaMonitorState};
 use crate::services::notifications::{self, NotificationCenterState};
 use crate::services::system_monitor::{self, SystemMonitorState};
@@ -21,6 +22,7 @@ pub fn run() {
         .manage(SystemMonitorState::default())
         .manage(MediaMonitorState::default())
         .manage(NotificationCenterState::default())
+        .manage(AudioMonitorState::default())
         .invoke_handler(tauri::generate_handler![
             commands::window::show_island,
             commands::window::hide_island,
@@ -31,6 +33,15 @@ pub fn run() {
             commands::window::move_island,
             commands::window::set_dock_mode,
             commands::window::get_island_status,
+            commands::audio::get_audio_snapshot,
+            commands::audio::set_master_volume,
+            commands::audio::set_master_mute,
+            commands::audio::set_mic_mute,
+            commands::audio::set_app_volume,
+            commands::audio::set_app_mute,
+            commands::quick_actions::get_brightness_snapshot,
+            commands::quick_actions::set_display_brightness,
+            commands::quick_actions::open_windows_settings,
             commands::media::get_media_snapshot,
             commands::media::get_media_session,
             commands::media::media_play_pause,
@@ -72,6 +83,7 @@ pub fn run() {
             system_monitor::start_monitor(&handle);
             media::start_media_monitor(&handle);
             notifications::start_notification_monitor(&handle);
+            audio::start_audio_monitor(&handle);
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -79,6 +91,7 @@ pub fn run() {
 
     app.run(|app_handle, event| {
         if let RunEvent::Exit = event {
+            audio::shutdown_audio_monitor(app_handle);
             notifications::shutdown_notification_monitor(app_handle);
             media::shutdown_media_monitor(app_handle);
             system_monitor::shutdown_monitor(app_handle);

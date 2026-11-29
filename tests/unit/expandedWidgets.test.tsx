@@ -64,13 +64,6 @@ describe("Phase 02B Multi-View Switcher, Dynamic Resizing & Interactive Widgets"
     expect(resizeSpy).toHaveBeenCalledWith(440, 190);
     expect(await screen.findByText("Claude Code")).toBeInTheDocument();
     expect(screen.getByText("Codex")).toBeInTheDocument();
-
-    // Click Volume Mixer dot -> Tall (440x230)
-    fireEvent.click(screen.getByRole("tab", { name: "Switch to Volume Mixer" }));
-    expect(await screen.findByText("Spotify")).toBeInTheDocument();
-    expect(screen.getByText("Chrome")).toBeInTheDocument();
-    expect(screen.getByText("Discord")).toBeInTheDocument();
-    expect(resizeSpy).toHaveBeenCalledWith(440, 230);
   });
 
   it("supports mouse wheel view navigation with wrap-around", async () => {
