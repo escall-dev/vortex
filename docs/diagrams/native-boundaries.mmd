@@ -1,20 +1,21 @@
-flowchart TB
-  subgraph Allowed["Frontend (WebView2 / React)"]
-    UI["React Components"]
-    Services["src/services/native/*"]
+flowchart LR
+  subgraph Sandbox["Sandbox: Frontend (WebView2 / React)"]
+    UI["React Components\nIslandContainer · 9 Views · Stores"]
+    Services["Native Service Clients\nsrc/services/native/{window,media}"]
   end
 
-  subgraph Forbidden["Boundary Rule: Never Cross Directly"]
-    WinAPI["Windows 11 APIs / Win32 / Tray / Monitor Metrics"]
+  subgraph Gate["Privileged Gate: Tauri 2 IPC"]
+    IPC["Typed IPC Gate\ninvoke() · listen() · capabilities"]
+    Rule["Policy: No Direct OS Calls\nUI isolated from Win32 / GSMTC"]
   end
 
-  subgraph Rust["Backend (Rust / Tauri 2)"]
-    Commands["src-tauri/src/commands/*"]
-    NativeServices["src-tauri/src/services/*"]
+  subgraph Trusted["Trusted: Backend (Rust + Windows 11)"]
+    Rust["Commands & Native Services\nsrc-tauri/src/{commands,services}"]
+    WinAPI["Windows 11 Native APIs\nWin32 · Tray · DPI · GSMTC Media"]
   end
 
-  UI --> Services
-  Services -- "Tauri IPC (invoke / listen)" --> Commands
-  Commands --> NativeServices
-  NativeServices --> WinAPI
-  UI -. "Prohibited" .-x WinAPI
+  UI -- "Typed Calls" --> Services
+  Services -- "Permitted Ingress" --> IPC
+  IPC -- "Validated IPC" --> Rust
+  Rust -- "OS Syscalls" --> WinAPI
+  UI -. "Blocked Bypass" .-x Rule

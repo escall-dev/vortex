@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VORTEX Native Integration Boundaries — Phase 02C</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 1120px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · Secure Paved Road · VORTEX Dynamic Island</p>
+    <h1>Native Integration Boundaries: Permitted IPC Gate vs. Blocked Bypass</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1120 540" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="vortex-native-boundaries-title vortex-native-boundaries-desc">
+        <title id="vortex-native-boundaries-title">VORTEX Native Integration Boundaries</title>
+        <desc id="vortex-native-boundaries-desc">Trust-boundary architecture enforcing that React UI components route all Windows 11 OS calls through typed native service clients and the privileged Tauri 2 IPC gate into Rust commands and services, blocking direct UI access to Win32 and GSMTC APIs.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+
+        <!-- Clean paper background -->
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- ZONES (3 trust boundaries) -->
+        <!-- Zone 1: WebView2 / React -->
+        <rect x="24" y="24" width="320" height="416" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="36" y="28" width="184" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="128" y="39" fill="#5a6580" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">SANDBOX · WEBVIEW2 / REACT</text>
+
+        <!-- Zone 2: Privileged IPC Gate -->
+        <rect x="404" y="24" width="288" height="416" rx="8" fill="rgba(191,69,32,0.03)" stroke="rgba(191,69,32,0.40)" stroke-width="1" stroke-dasharray="4,4"/>
+        <rect x="416" y="28" width="188" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="510" y="39" fill="#bf4520" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">PRIVILEGED GATE · TAURI IPC</text>
+
+        <!-- Zone 3: Trusted Rust / Windows 11 -->
+        <rect x="752" y="24" width="344" height="416" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="764" y="28" width="192" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="860" y="39" fill="#5a6580" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">TRUSTED · RUST + WINDOWS 11</text>
+
+        <!-- CONNECTORS (drawn before nodes) -->
+        <!-- 1. React UI -> Native Service Clients (vertical down at x=184) -->
+        <line x1="184" y1="176" x2="184" y2="268" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="192" y="212" width="88" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="236" y="223" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">TYPED CALLS</text>
+
+        <!-- 2. Native Service Clients -> Typed IPC Gate (permitted ingress, link-blue) -->
+        <line x1="320" y1="316" x2="424" y2="316" stroke="#2e5aa8" stroke-width="1.4" marker-end="url(#arrow-link)"/>
+        <rect x="332" y="292" width="80" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="372" y="303" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">PERMITTED</text>
+
+        <!-- 3. Typed IPC Gate -> Rust Commands & Services (approved path, focal accent) -->
+        <path d="M 668,316 H 712 Q 720,316 720,308 V 140 Q 720,132 728,132 H 772" fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <rect x="676" y="108" width="92" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="722" y="119" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">VALIDATED IPC</text>
+
+        <!-- 4. Rust Commands & Services -> Windows 11 APIs (vertical down at x=924) -->
+        <line x1="924" y1="176" x2="924" y2="268" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="932" y="212" width="88" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="976" y="223" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">OS SYSCALLS</text>
+
+        <!-- 5. FORBIDDEN BYPASS PATH: stops visibly BEFORE Zone 2 boundary at x=396 -->
+        <line x1="320" y1="132" x2="392" y2="132" stroke="#bf4520" stroke-width="1.2" stroke-dasharray="4,3"/>
+        <circle cx="396" cy="132" r="8" fill="#f5f5f5" stroke="#bf4520" stroke-width="1.4"/>
+        <path d="M 392,128 L 400,136 M 400,128 L 392,136" stroke="#bf4520" stroke-width="1.4" stroke-linecap="round"/>
+        <rect x="324" y="104" width="96" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="372" y="115" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">BLOCKED BYPASS</text>
+
+        <!-- NODES -->
+        <!-- Node 1: React Components (input) -->
+        <rect x="48" y="88" width="272" height="88" rx="6" fill="#f5f5f5"/>
+        <rect x="48" y="88" width="272" height="88" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+        <rect x="60" y="96" width="40" height="16" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/>
+        <text x="80" y="107" fill="#4f5d75" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">UI</text>
+        <text x="184" y="136" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">React Components</text>
+        <text x="184" y="156" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">IslandContainer · 9 Views · Stores</text>
+
+        <!-- Node 2: Native Service Clients (backend) -->
+        <rect x="48" y="272" width="272" height="88" rx="6" fill="#f5f5f5"/>
+        <rect x="48" y="272" width="272" height="88" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="60" y="280" width="52" height="16" rx="2" fill="transparent" stroke="rgba(45,49,66,0.35)" stroke-width="0.8"/>
+        <text x="86" y="291" fill="#2d3142" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CLIENT</text>
+        <text x="184" y="320" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Native Service Clients</text>
+        <text x="184" y="340" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">src/services/native/window,media</text>
+
+        <!-- Node 3: Boundary Rule Policy (security) -->
+        <rect x="428" y="88" width="240" height="88" rx="6" fill="#f5f5f5"/>
+        <rect x="428" y="88" width="240" height="88" rx="6" fill="rgba(191,69,32,0.05)" stroke="rgba(191,69,32,0.50)" stroke-width="1" stroke-dasharray="4,4"/>
+        <rect x="440" y="96" width="60" height="16" rx="2" fill="transparent" stroke="rgba(191,69,32,0.45)" stroke-width="0.8"/>
+        <text x="470" y="107" fill="#bf4520" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">POLICY</text>
+        <text x="548" y="136" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">No Direct OS Calls</text>
+        <text x="548" y="156" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">UI isolated from Win32 / GSMTC</text>
+
+        <!-- Node 4: Typed IPC Gate (focal #1) -->
+        <rect x="428" y="272" width="240" height="88" rx="6" fill="#f5f5f5"/>
+        <rect x="428" y="272" width="240" height="88" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
+        <rect x="440" y="280" width="44" height="16" rx="2" fill="transparent" stroke="rgba(191,69,32,0.45)" stroke-width="0.8"/>
+        <text x="462" y="291" fill="#bf4520" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">GATE</text>
+        <text x="548" y="320" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Tauri 2 IPC Gate</text>
+        <text x="548" y="340" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">invoke · listen · capabilities</text>
+
+        <!-- Node 5: Rust Commands & Services (backend) -->
+        <rect x="776" y="88" width="296" height="88" rx="6" fill="#f5f5f5"/>
+        <rect x="776" y="88" width="296" height="88" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="788" y="96" width="48" height="16" rx="2" fill="transparent" stroke="rgba(45,49,66,0.35)" stroke-width="0.8"/>
+        <text x="812" y="107" fill="#2d3142" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">RUST</text>
+        <text x="924" y="136" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Commands &amp; Native Services</text>
+        <text x="924" y="156" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">src-tauri/src/{commands,services}</text>
+
+        <!-- Node 6: Windows 11 Native APIs (external) -->
+        <rect x="776" y="272" width="296" height="88" rx="6" fill="#f5f5f5"/>
+        <rect x="776" y="272" width="296" height="88" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <rect x="788" y="280" width="52" height="16" rx="2" fill="transparent" stroke="rgba(45,49,66,0.30)" stroke-width="0.8"/>
+        <text x="814" y="291" fill="#4f5d75" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">WIN 11</text>
+        <text x="924" y="320" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Windows 11 Native APIs</text>
+        <text x="924" y="340" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Win32 · Tray · DPI · GSMTC Media</text>
+
+        <!-- LEGEND STRIP -->
+        <line x1="24" y1="476" x2="1096" y2="476" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+        <text x="24" y="496" fill="#4f5d75" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+
+        <line x1="104" y1="492" x2="136" y2="492" stroke="#2e5aa8" stroke-width="1.4" marker-end="url(#arrow-link)"/>
+        <text x="144" y="496" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">PERMITTED INGRESS</text>
+
+        <line x1="288" y1="492" x2="320" y2="492" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <text x="328" y="496" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">APPROVED IPC ROUTE</text>
+
+        <line x1="484" y1="492" x2="508" y2="492" stroke="#bf4520" stroke-width="1.2" stroke-dasharray="4,3"/>
+        <circle cx="512" cy="492" r="5" fill="#f5f5f5" stroke="#bf4520" stroke-width="1.2"/>
+        <text x="524" y="496" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">BLOCKED DIRECT BYPASS</text>
+
+        <rect x="692" y="486" width="16" height="12" rx="2" fill="rgba(191,69,32,0.05)" stroke="rgba(191,69,32,0.50)" stroke-width="1" stroke-dasharray="3,2"/>
+        <text x="716" y="496" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">TRUST BOUNDARY</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

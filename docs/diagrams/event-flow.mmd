@@ -1,32 +1,22 @@
 sequenceDiagram
-  actor User
-  participant Shortcut as Global Shortcut (Ctrl+Shift+V)
+  participant UI as User / React UI
   participant Engine as InteractionEngine
-  participant Coord as EventCoordinator / Queue
-  participant SM as IslandStateMachine
+  participant Coord as EventCoordinator
   participant Win as Rust WindowManager
-  participant UI as React Island (Compact/Expanded)
+  participant OS as Windows 11 OS
 
-  User->>UI: Click Compact Island
   UI->>Engine: expandIsland("user_expand")
   Engine->>Win: resize_island(440, 176)
-  Win-->>Engine: IslandStatus (440x176, top-center 12px)
-  Engine->>SM: COMPACT -> EXPANDED
-  SM-->>UI: Render ExpandedView (Motion transition)
+  Win-->>Engine: IslandStatus (NOTCH, y=0)
+  Engine->>UI: COMPACT -> EXPANDED (Motion)
 
-  User->>UI: Trigger Simulated CRITICAL Event
   UI->>Engine: dispatchIslandEvent(CRITICAL)
-  Engine->>Coord: Interrupt lower priority, enqueue interrupted event
-  Coord-->>UI: Render CRITICAL EventPresentation (no auto-dismiss)
+  Engine->>Coord: preempt lower tier, enqueue interrupted
+  Coord-->>UI: render CRITICAL (no auto-dismiss)
 
-  User->>UI: Press Escape
-  UI->>Engine: collapseIsland("user_escape")
-  Engine->>SM: EXPANDED -> COMPACT
-  Engine->>Win: resize_island(380, 64)
-  Win-->>UI: Re-centered 380x64 CompactView
-
-  Shortcut->>Win: Global Ctrl+Shift+V pressed
-  Win-->>Engine: emit "island://shortcut-triggered"
-  Engine->>SM: COMPACT -> DISMISSING -> HIDDEN
-  Engine->>Win: hide_island()
-  Engine->>Coord: applyHidePolicy("preserve_critical")
+  opt Global Shortcut Ctrl+Shift+V
+    OS--)Win: Ctrl+Shift+V pressed
+    Win--)Engine: emit "island://shortcut-triggered"
+    Engine->>Win: hide_island() -> BUMP (120×8 at y=0)
+    Engine->>Coord: applyHidePolicy("preserve_critical")
+  end

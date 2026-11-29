@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1120 620" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="vortex-state-machine-title vortex-state-machine-desc" id="island-state-machine-root">
+        <title id="vortex-state-machine-title">VORTEX Island State Machine and Dock Modes</title>
+        <desc id="vortex-state-machine-desc">Validated 6-state presentation lifecycle from HIDDEN through APPEARING, COMPACT, EXPANDED, PINNED, and DISMISSING alongside the orthogonal Phase 02C NOTCH, FLOATING, and BUMP docking modes.</desc>
+        <defs>
+      <style>@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;family=Noto+Serif:ital@0;1&amp;family=Noto+Sans+KR:wght@400;500;600&amp;family=Noto+Serif+KR:wght@400&amp;family=Noto+Sans+TC:wght@400;500;600&amp;family=Noto+Serif+TC:wght@400&amp;display=swap');
+      #island-state-machine-root { --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace; }
+      #island-state-machine-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #island-state-machine-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#island-state-machine-root .diagram-container { overflow-x: visible; }
+}</style>
+          <marker id="island-state-machine-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="island-state-machine-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="island-state-machine-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+
+        <!-- Clean paper background -->
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- ZONES -->
+        <!-- Zone 1: Presentation State Machine -->
+        <rect x="24" y="20" width="1072" height="340" rx="8" fill="#2d3142" stroke="#2d3142" stroke-width="0.8" fill-opacity="0.02" stroke-opacity="0.10"/>
+        <rect x="36" y="24" width="236" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="154" y="35" fill="#5a6580" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">PRESENTATION LIFECYCLE · 6 STATES</text>
+
+        <!-- Zone 2: Orthogonal Dock Modes -->
+        <rect x="24" y="384" width="1072" height="156" rx="8" fill="#2d3142" stroke="#2d3142" stroke-width="0.8" fill-opacity="0.02" stroke-opacity="0.10"/>
+        <rect x="36" y="388" width="248" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="160" y="399" fill="#5a6580" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">ORTHOGONAL DOCK MODES · PHASE 02C</text>
+
+        <!-- PRESENTATION TRANSITIONS (drawn before state boxes) -->
+        <!-- Start dot -> HIDDEN -->
+        <circle cx="52" cy="188" r="6" fill="#2d3142"/>
+        <line x1="58" y1="188" x2="88" y2="188" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#island-state-machine-arrow)"/>
+
+        <!-- 1. HIDDEN -> APPEARING -->
+        <line x1="212" y1="188" x2="296" y2="188" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#island-state-machine-arrow)"/>
+        <rect x="218" y="164" width="72" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="254" y="175" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SHOW / EVT</text>
+
+        <!-- 2. APPEARING -> COMPACT (headline accent path) -->
+        <line x1="436" y1="188" x2="516" y2="188" stroke="#bf4520" stroke-width="1.4" marker-end="url(#island-state-machine-arrow-accent)"/>
+        <rect x="442" y="164" width="68" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="476" y="175" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ANIM DONE</text>
+
+        <!-- 3. COMPACT -> EXPANDED (upper branch) -->
+        <path d="M 588,156 V 100 Q 588,92 596,92 H 720" fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#island-state-machine-arrow-accent)"/>
+        <rect x="616" y="68" width="84" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="658" y="79" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">USER EXPAND</text>
+
+        <!-- 4. EXPANDED -> COMPACT (return parallel offset 20px below) -->
+        <path d="M 724,116 H 620 Q 612,116 612,124 V 152" fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#island-state-machine-arrow)"/>
+        <rect x="628" y="124" width="84" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="670" y="135" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">COLLAPSE / ESC</text>
+
+        <!-- 5. COMPACT -> PINNED (lower branch) -->
+        <path d="M 588,220 V 272 Q 588,280 596,280 H 720" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#island-state-machine-arrow)"/>
+        <rect x="616" y="288" width="76" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="654" y="299" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">USER PIN</text>
+
+        <!-- 6. PINNED -> COMPACT (return parallel offset 20px above) -->
+        <path d="M 724,256 H 620 Q 612,256 612,248 V 224" fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#island-state-machine-arrow)"/>
+        <rect x="628" y="232" width="76" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="666" y="243" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">USER UNPIN</text>
+
+        <!-- 7. EXPANDED -> PINNED (vertical down at x=796) -->
+        <line x1="796" y1="136" x2="796" y2="232" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#island-state-machine-arrow)"/>
+        <rect x="804" y="176" width="52" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="830" y="187" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">PIN</text>
+
+        <!-- 8. EXPANDED -> DISMISSING (right + down into DISMISSING top) -->
+        <path d="M 868,104 H 996 Q 1004,104 1004,112 V 152" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#island-state-machine-arrow)"/>
+        <rect x="892" y="80" width="88" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="936" y="91" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">HIDE / SHORTCUT</text>
+
+        <!-- 9. PINNED -> DISMISSING (right + up into DISMISSING bottom) -->
+        <path d="M 868,268 H 996 Q 1004,268 1004,260 V 224" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#island-state-machine-arrow)"/>
+        <rect x="892" y="276" width="88" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="936" y="287" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">MANUAL HIDE</text>
+
+        <!-- 10. DISMISSING -> HIDDEN (bottom return track at y=336) -->
+        <path d="M 1028,220 V 328 Q 1028,336 1020,336 H 160 Q 152,336 152,328 V 224" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#island-state-machine-arrow-link)"/>
+        <rect x="488" y="312" width="120" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="548" y="323" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">DONE / HIDE POLICY</text>
+
+        <!-- 11. DISMISSING -> APPEARING (top interrupt track at y=52) -->
+        <path d="M 1028,156 V 60 Q 1028,52 1020,52 H 376 Q 368,52 368,60 V 152" fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#island-state-machine-arrow)"/>
+        <rect x="444" y="28" width="112" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="500" y="39" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">HIGH / CRIT INT</text>
+
+        <!-- DOCK MODE TRANSITIONS (drawn before dock boxes) -->
+        <!-- NOTCH -> FLOATING (top horizontal y=444) -->
+        <line x1="352" y1="444" x2="456" y2="444" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#island-state-machine-arrow-link)"/>
+        <rect x="364" y="420" width="84" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="406" y="431" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">DRAG &gt;28PX</text>
+
+        <!-- FLOATING -> NOTCH (bottom horizontal y=468) -->
+        <line x1="460" y1="468" x2="356" y2="468" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#island-state-machine-arrow)"/>
+        <rect x="364" y="476" width="84" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="406" y="487" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SNAP ≤18PX</text>
+
+        <!-- FLOATING -> BUMP (top horizontal y=444) -->
+        <line x1="660" y1="444" x2="764" y2="444" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#island-state-machine-arrow)"/>
+        <rect x="676" y="420" width="76" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="714" y="431" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">HIDE / TRAY</text>
+
+        <!-- BUMP -> NOTCH (lower return track at y=516) -->
+        <path d="M 868,488 V 508 Q 868,516 860,516 H 260 Q 252,516 252,508 V 492" fill="none" stroke="#bf4520" stroke-width="1.2" marker-end="url(#island-state-machine-arrow-accent)"/>
+        <rect x="504" y="492" width="112" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="560" y="503" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CLICK TO RESTORE</text>
+
+        <!-- PRESENTATION STATE BOXES -->
+        <!-- HIDDEN -->
+        <rect x="92" y="156" width="120" height="64" rx="8" fill="#f5f5f5"/>
+        <rect x="92" y="156" width="120" height="64" rx="8" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.05"/>
+        <text x="152" y="186" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">HIDDEN</text>
+        <text x="152" y="204" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">native bump/hide</text>
+
+        <!-- APPEARING -->
+        <rect x="300" y="156" width="136" height="64" rx="8" fill="#f5f5f5"/>
+        <rect x="300" y="156" width="136" height="64" rx="8" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="368" y="186" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">APPEARING</text>
+        <text x="368" y="204" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">spring entrance</text>
+
+        <!-- COMPACT (focal #1) -->
+        <rect x="520" y="156" width="136" height="64" rx="8" fill="#f5f5f5"/>
+        <rect x="520" y="156" width="136" height="64" rx="8" fill="#bf4520" stroke="#bf4520" stroke-width="1.2" fill-opacity="0.08"/>
+        <text x="588" y="186" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">COMPACT</text>
+        <text x="588" y="204" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">248×32 default</text>
+
+        <!-- EXPANDED -->
+        <rect x="724" y="72" width="144" height="64" rx="8" fill="#f5f5f5"/>
+        <rect x="724" y="72" width="144" height="64" rx="8" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="796" y="102" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">EXPANDED</text>
+        <text x="796" y="120" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">9 views · 440×H</text>
+
+        <!-- PINNED (focal #2) -->
+        <rect x="724" y="236" width="144" height="64" rx="8" fill="#f5f5f5"/>
+        <rect x="724" y="236" width="144" height="64" rx="8" fill="#bf4520" stroke="#bf4520" stroke-width="1.2" fill-opacity="0.08"/>
+        <text x="796" y="266" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">PINNED</text>
+        <text x="796" y="284" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">no auto-dismiss</text>
+
+        <!-- DISMISSING -->
+        <rect x="944" y="156" width="136" height="64" rx="8" fill="#f5f5f5"/>
+        <rect x="944" y="156" width="136" height="64" rx="8" fill="#2d3142" stroke="#2d3142" stroke-width="1" stroke-dasharray="4,3" fill-opacity="0.02" stroke-opacity="0.35"/>
+        <text x="1012" y="186" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">DISMISSING</text>
+        <text x="1012" y="204" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">exit transition</text>
+
+        <!-- DOCK MODE BOXES -->
+        <!-- NOTCH -->
+        <rect x="152" y="424" width="200" height="64" rx="8" fill="#f5f5f5"/>
+        <rect x="152" y="424" width="200" height="64" rx="8" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="252" y="454" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">NOTCH</text>
+        <text x="252" y="472" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">y=0 flush · SVG outer ears</text>
+
+        <!-- FLOATING -->
+        <rect x="460" y="424" width="200" height="64" rx="8" fill="#f5f5f5"/>
+        <rect x="460" y="424" width="200" height="64" rx="8" fill="#4f5d75" stroke="#5a6580" stroke-width="1" fill-opacity="0.10"/>
+        <text x="560" y="454" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">FLOATING</text>
+        <text x="560" y="472" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">free x,y · 4 rounded corners</text>
+
+        <!-- BUMP -->
+        <rect x="768" y="424" width="200" height="64" rx="8" fill="#f5f5f5"/>
+        <rect x="768" y="424" width="200" height="64" rx="8" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.05"/>
+        <text x="868" y="454" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">BUMP</text>
+        <text x="868" y="472" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">120×8 pill at y=0 · idle</text>
+
+        <!-- LEGEND STRIP -->
+        <line x1="24" y1="564" x2="1096" y2="564" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.12"/>
+        <text x="24" y="584" fill="#4f5d75" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+
+        <circle cx="112" cy="581" r="5" fill="#2d3142"/>
+        <text x="126" y="585" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">INITIAL ENTRY</text>
+
+        <rect x="244" y="575" width="16" height="12" rx="3" fill="#bf4520" stroke="#bf4520" stroke-width="1" fill-opacity="0.08"/>
+        <text x="268" y="585" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">FOCAL STATE (COMPACT / PINNED)</text>
+
+        <line x1="484" y1="581" x2="516" y2="581" stroke="#bf4520" stroke-width="1.4" marker-end="url(#island-state-machine-arrow-accent)"/>
+        <text x="524" y="585" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">PRIMARY TRANSITION</text>
+
+        <line x1="668" y1="581" x2="700" y2="581" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#island-state-machine-arrow)"/>
+        <text x="708" y="585" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">RETURN / INTERRUPT</text>
+
+        <line x1="856" y1="581" x2="888" y2="581" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#island-state-machine-arrow-link)"/>
+        <text x="896" y="585" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">NATIVE SYNC / DRAG</text>
+      </svg>

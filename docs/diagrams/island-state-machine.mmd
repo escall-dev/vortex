@@ -1,15 +1,15 @@
 stateDiagram-v2
-  [*] --> HIDDEN : App initialized (or native hidden)
-  [*] --> COMPACT : Phase 01/02 startup visible
+  [*] --> HIDDEN : App initialized (or native bump/hide)
+  [*] --> COMPACT : Startup visible (NOTCH at y=0)
 
   HIDDEN --> APPEARING : user_show / global_shortcut / event_dispatch / native_sync
 
-  APPEARING --> COMPACT : animation_complete (default)
+  APPEARING --> COMPACT : animation_complete (default 248×32)
   APPEARING --> EXPANDED : animation_complete (explicit destination)
   APPEARING --> PINNED : animation_complete (explicit destination)
   APPEARING --> DISMISSING : user_hide / global_shortcut
 
-  COMPACT --> EXPANDED : user_expand (click / keyboard)
+  COMPACT --> EXPANDED : user_expand (click / keyboard -> 9 views)
   COMPACT --> PINNED : user_pin
   COMPACT --> DISMISSING : user_hide / global_shortcut / auto_dismiss
 
@@ -21,6 +21,14 @@ stateDiagram-v2
   PINNED --> EXPANDED : user_expand
   PINNED --> DISMISSING : user_hide / global_shortcut (auto_dismiss blocked)
 
-  DISMISSING --> HIDDEN : animation_complete (native hide + hidePolicy applied)
+  DISMISSING --> HIDDEN : animation_complete (native BUMP 120×8 + hidePolicy)
   DISMISSING --> APPEARING : event_interrupt (HIGH/CRITICAL) / user_show
   DISMISSING --> PINNED : user_pin (interrupts dismissal)
+
+  note right of COMPACT
+    Orthogonal Dock Modes (Phase 02C):
+    NOTCH (y=0 + SVG ears) -- drag >28px --> FLOATING (free x,y)
+    FLOATING -- snap <=18px --> NOTCH
+    NOTCH / FLOATING -- hide / tray --> BUMP (120×8 at y=0)
+    BUMP -- click --> NOTCH
+  end note

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VORTEX Architecture Diagrams — Phase 02C</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:      #f5f5f5;
+      --color-paper-2:    #ffffff;
+      --color-ink:        #2d3142;
+      --color-muted:      #4f5d75;
+      --color-soft:       #5a6580;
+      --color-accent:     #bf4520;
+      --color-link:       #2e5aa8;
+      --color-rule:       rgba(45, 49, 66, 0.12);
+      --font-sans:        'Geist', system-ui, sans-serif;
+      --font-serif:       'Instrument Serif', serif;
+      --font-mono:        'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      padding: 3.5rem 2rem;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(2rem, 3vw + 0.75rem, 2.75rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      color: var(--color-ink);
+      margin-bottom: 0.75rem;
+    }
+
+    .subtitle {
+      color: var(--color-muted);
+      font-size: 0.95rem;
+      line-height: 1.6;
+      max-width: 72ch;
+      margin-bottom: 2.5rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 760px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--color-paper-2);
+      border: 1px solid var(--color-rule);
+      border-radius: 6px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+      transition: border-color 140ms ease;
+    }
+
+    .card:hover {
+      border-color: var(--color-ink);
+    }
+
+    .card-focal {
+      border-color: rgba(191, 69, 32, 0.45);
+    }
+
+    .card-focal:hover {
+      border-color: var(--color-accent);
+    }
+
+    .tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--color-soft);
+      border: 1px solid var(--color-rule);
+      border-radius: 2px;
+      padding: 0.2rem 0.45rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .card-focal .tag {
+      color: var(--color-accent);
+      border-color: rgba(191, 69, 32, 0.35);
+    }
+
+    h2 {
+      font-family: var(--font-sans);
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--color-ink);
+      margin-bottom: 0.45rem;
+    }
+
+    .card p {
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: var(--color-muted);
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--color-rule);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+    }
+
+    .btn-primary {
+      color: var(--color-accent);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .btn-primary:hover {
+      text-decoration: underline;
+    }
+
+    .btn-secondary {
+      color: var(--color-link);
+      text-decoration: none;
+    }
+
+    .btn-secondary:hover {
+      text-decoration: underline;
+    }
+
+    footer {
+      margin-top: 2.5rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--color-rule);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--color-soft);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <p class="eyebrow">VORTEX Dynamic Island · Phase 02C Architecture Suite</p>
+    <h1>Visual Architecture &amp; Lifecycle Diagrams</h1>
+    <p class="subtitle">
+      Self-contained editorial SVG schematics synchronized with the Phase 02C implementation: React 19 + 9 expanded views, Interaction Engine, 5 Zustand stores, Tauri 2 IPC contract, Rust Window &amp; Dock Manager (Notch / Floating / Bump), and Windows 11 GSMTC media integration.
+    </p>
+
+    <section class="grid">
+      <article class="card card-focal">
+        <div>
+          <span class="tag">01 · Architecture</span>
+          <h2>System Architecture</h2>
+          <p>End-to-end modular monolith topology spanning the React UI Surface, Interaction Engine, 5 Zustand stores, 13 typed IPC commands, 2 async events, and the Rust/Windows 11 native layer.</p>
+        </div>
+        <div class="actions">
+          <a class="btn-primary" href="system-architecture.html">Open SVG Diagram →</a>
+          <a class="btn-secondary" href="system-architecture.mmd">Mermaid (.mmd)</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <span class="tag">02 · State Machine</span>
+          <h2>Island State Machine &amp; Dock Modes</h2>
+          <p>Validated 6-state presentation lifecycle (HIDDEN through DISMISSING, with PINNED auto-dismiss protection) paired with the orthogonal Phase 02C NOTCH, FLOATING, and 120×8 BUMP docking states.</p>
+        </div>
+        <div class="actions">
+          <a class="btn-primary" href="island-state-machine.html">Open SVG Diagram →</a>
+          <a class="btn-secondary" href="island-state-machine.mmd">Mermaid (.mmd)</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <span class="tag">03 · Sequence</span>
+          <h2>Runtime Event &amp; Interaction Flow</h2>
+          <p>Time-ordered trace of user expansion via native window resize, CRITICAL event preemption in the 4-tier queue, and the global Ctrl+Shift+V shortcut collapsing to BUMP with preserve_critical.</p>
+        </div>
+        <div class="actions">
+          <a class="btn-primary" href="event-flow.html">Open SVG Diagram →</a>
+          <a class="btn-secondary" href="event-flow.mmd">Mermaid (.mmd)</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <span class="tag">04 · Secure Paved Road</span>
+          <h2>Native Integration Boundaries</h2>
+          <p>Trust-boundary enforcement ensuring WebView2/React components route exclusively through typed native service clients and the Tauri 2 IPC gate, blocking any direct UI calls to Win32 or GSMTC.</p>
+        </div>
+        <div class="actions">
+          <a class="btn-primary" href="native-boundaries.html">Open SVG Diagram →</a>
+          <a class="btn-secondary" href="native-boundaries.mmd">Mermaid (.mmd)</a>
+        </div>
+      </article>
+    </section>
+
+    <footer>
+      <span>VORTEX · Tauri 2 + React 19 + Rust · Windows 11</span>
+      <span>Editorial Light · Verified with diagram-design self-check &amp; geometry gate</span>
+    </footer>
+  </main>
+</body>
+</html>
