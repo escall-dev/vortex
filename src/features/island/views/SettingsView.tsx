@@ -358,12 +358,12 @@ export function SettingsView() {
                 <button
                   type="button"
                   onClick={() => void installAndRestart()}
-                  aria-label="Restart to Update"
+                  aria-label="Update to Restart"
                   className="flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[9px] font-semibold text-black transition-opacity hover:opacity-90"
                   style={{ backgroundColor: "var(--vortex-accent)" }}
                 >
                   <Download className="h-2.5 w-2.5" />
-                  <span>Restart to Update</span>
+                  <span>Update to Restart</span>
                 </button>
               ) : (
                 <button

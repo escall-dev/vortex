@@ -141,7 +141,7 @@ describe("Phase 10 Automatic Updates — updaterService, 5s Startup Check & Sett
     fireEvent.click(screen.getByRole("button", { name: "Check for Updates" }));
     expect(await screen.findByText("v1.0.1 available")).toBeInTheDocument();
 
-    const installBtn = screen.getByRole("button", { name: "Restart to Update" });
+    const installBtn = screen.getByRole("button", { name: "Update to Restart" });
     expect(installBtn).toBeInTheDocument();
 
     // Clicking Install and Restart reports progress and invokes downloadAndInstallUpdate
