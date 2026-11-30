@@ -8,6 +8,7 @@ pub mod positioning;
 pub mod quick_actions;
 pub mod settings;
 pub mod shortcut;
+pub mod startup;
 pub mod system_metrics;
 pub mod system_monitor;
 pub mod tray;

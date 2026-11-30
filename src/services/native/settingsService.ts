@@ -69,7 +69,7 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
     "clipboard",
   ],
   globalShortcut: "Ctrl+Shift+V",
-  launchAtStartup: false,
+  launchAtStartup: true,
 };
 
 function hasTauriRuntime(): boolean {

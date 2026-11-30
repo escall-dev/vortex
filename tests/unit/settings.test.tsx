@@ -59,16 +59,18 @@ describe("Phase 07 Personalization & Settings — Store, Accent CSS, Module Rail
     });
     expect(useSettingsStore.getState().settings.globalShortcut).toBe("Ctrl+Shift+Space");
 
-    // Toggle Launch at Startup switch
-    fireEvent.click(screen.getByRole("switch", { name: "Launch at startup" }));
+    // Launch at Startup defaults to true; toggling turns it off
     expect(useSettingsStore.getState().settings.launchAtStartup).toBe(true);
+    fireEvent.click(screen.getByRole("switch", { name: "Launch at startup" }));
+    expect(useSettingsStore.getState().settings.launchAtStartup).toBe(false);
 
-    // Reset to Defaults restores Warm Orange and default shortcut
+    // Reset to Defaults restores Warm Orange, default shortcut, and Launch at Startup
     fireEvent.click(screen.getByRole("button", { name: "Reset settings to defaults" }));
     await waitFor(() => {
       expect(useSettingsStore.getState().settings.accentColor).toBe("#F58220");
     });
     expect(resetSpy).toHaveBeenCalledTimes(1);
+    expect(useSettingsStore.getState().settings.launchAtStartup).toBe(true);
     expect(document.documentElement.style.getPropertyValue("--vortex-accent")).toBe("#F58220");
   });
 

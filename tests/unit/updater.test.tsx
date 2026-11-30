@@ -5,6 +5,7 @@ import { App } from "../../src/app/App";
 import { interactionEngine } from "../../src/features/island/engine/interactionEngine";
 import { SettingsView } from "../../src/features/island/views/SettingsView";
 import {
+  PERIODIC_UPDATE_CHECK_INTERVAL_MS,
   STARTUP_UPDATE_CHECK_DELAY_MS,
   useUpdaterSync,
 } from "../../src/hooks/useUpdaterSync";
@@ -105,6 +106,13 @@ describe("Phase 10 Automatic Updates — updaterService, 5s Startup Check & Sett
     expect(checkSpy).toHaveBeenCalledTimes(1);
     expect(useUpdaterStore.getState().status).toBe("idle");
     expect(useUpdaterStore.getState().error).toBeNull();
+
+    // Periodic 30-minute background re-check triggers automatically
+    await act(async () => {
+      vi.advanceTimersByTime(PERIODIC_UPDATE_CHECK_INTERVAL_MS);
+      await Promise.resolve();
+    });
+    expect(checkSpy).toHaveBeenCalledTimes(2);
   });
 
   it("renders SettingsView Updates controls, handles manual check/offline error, download progress, and Install & Restart", async () => {
@@ -133,7 +141,7 @@ describe("Phase 10 Automatic Updates — updaterService, 5s Startup Check & Sett
     fireEvent.click(screen.getByRole("button", { name: "Check for Updates" }));
     expect(await screen.findByText("v1.0.1 available")).toBeInTheDocument();
 
-    const installBtn = screen.getByRole("button", { name: "Install and Restart" });
+    const installBtn = screen.getByRole("button", { name: "Restart to Update" });
     expect(installBtn).toBeInTheDocument();
 
     // Clicking Install and Restart reports progress and invokes downloadAndInstallUpdate

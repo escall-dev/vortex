@@ -5,11 +5,11 @@ use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::services::shortcut::{self, DEFAULT_TOGGLE_SHORTCUT_LABEL};
+use crate::services::startup;
 use crate::services::system_monitor::{self, DEFAULT_ACTIVE_INTERVAL_MS};
 
 pub const SETTINGS_UPDATED_EVENT: &str = "settings://updated";
 const SETTINGS_FILE_NAME: &str = "settings.json";
-const STARTUP_REG_VALUE_NAME: &str = "VORTEXDynamicIsland";
 
 pub const DEFAULT_ACCENT_COLOR: &str = "#F58220";
 pub const DEFAULT_MODULES: &[&str] = &[
@@ -62,7 +62,7 @@ impl Default for UserSettings {
             telemetry_interval_ms: DEFAULT_ACTIVE_INTERVAL_MS,
             enabled_modules: DEFAULT_MODULES.iter().map(|s| s.to_string()).collect(),
             global_shortcut: DEFAULT_TOGGLE_SHORTCUT_LABEL.to_string(),
-            launch_at_startup: false,
+            launch_at_startup: true,
         }
     }
 }
@@ -144,69 +144,6 @@ pub fn load_settings_from_path(path: &Path) -> UserSettings {
     normalize_settings(parsed).unwrap_or_default()
 }
 
-#[cfg(windows)]
-fn apply_launch_at_startup(enabled: bool) -> Result<(), String> {
-    use windows::core::{w, PCWSTR};
-    use windows::Win32::System::Registry::{
-        RegCloseKey, RegDeleteValueW, RegOpenKeyExW, RegSetValueExW, HKEY, HKEY_CURRENT_USER,
-        KEY_SET_VALUE, REG_SZ,
-    };
-
-    unsafe {
-        let mut hkey = HKEY::default();
-        let open_res = RegOpenKeyExW(
-            HKEY_CURRENT_USER,
-            w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run"),
-            Some(0),
-            KEY_SET_VALUE,
-            &mut hkey,
-        );
-        if open_res.is_err() {
-            return Err(format!("failed to open HKCU Run registry key: {open_res:?}"));
-        }
-
-        let value_name: Vec<u16> = STARTUP_REG_VALUE_NAME
-            .encode_utf16()
-            .chain(std::iter::once(0))
-            .collect();
-
-        let result = if enabled {
-            let exe = std::env::current_exe()
-                .map_err(|e| format!("failed to resolve current exe path: {e}"))?;
-            let cmd = format!("\"{}\"", exe.to_string_lossy());
-            let wide_cmd: Vec<u16> = cmd.encode_utf16().chain(std::iter::once(0)).collect();
-            let byte_slice = std::slice::from_raw_parts(
-                wide_cmd.as_ptr() as *const u8,
-                wide_cmd.len() * std::mem::size_of::<u16>(),
-            );
-            let set_res = RegSetValueExW(
-                hkey,
-                PCWSTR(value_name.as_ptr()),
-                Some(0),
-                REG_SZ,
-                Some(byte_slice),
-            );
-            if set_res.is_ok() {
-                Ok(())
-            } else {
-                Err(format!("failed to set startup registry value: {set_res:?}"))
-            }
-        } else {
-            // Deleting a non-existent value is fine
-            let _ = RegDeleteValueW(hkey, PCWSTR(value_name.as_ptr()));
-            Ok(())
-        };
-
-        let _ = RegCloseKey(hkey);
-        result
-    }
-}
-
-#[cfg(not(windows))]
-fn apply_launch_at_startup(_enabled: bool) -> Result<(), String> {
-    Ok(())
-}
-
 #[derive(Default)]
 pub struct SettingsState {
     pub current: Mutex<UserSettings>,
@@ -215,15 +152,30 @@ pub struct SettingsState {
 
 pub fn init_settings(app: &AppHandle) -> UserSettings {
     let state = app.state::<SettingsState>();
-    let loaded = if let Ok(dir) = app.path().app_data_dir() {
+    let (mut loaded, settings_path) = if let Ok(dir) = app.path().app_data_dir() {
         let path = dir.join(SETTINGS_FILE_NAME);
         if let Ok(mut path_guard) = state.storage_path.lock() {
             *path_guard = Some(path.clone());
         }
-        load_settings_from_path(&path)
+        (load_settings_from_path(&path), Some(path))
     } else {
-        UserSettings::default()
+        (UserSettings::default(), None)
     };
+
+    // Reconcile Windows Startup Apps registration with persisted settings (release builds only).
+    match startup::reconcile_on_startup(loaded.launch_at_startup) {
+        Ok(effective_launch_at_startup) => {
+            if effective_launch_at_startup != loaded.launch_at_startup {
+                loaded.launch_at_startup = effective_launch_at_startup;
+                if let Some(path) = settings_path.as_ref() {
+                    let _ = save_settings_to_path(path, &loaded);
+                }
+            }
+        }
+        Err(err) => {
+            eprintln!("VORTEX warning: failed to reconcile startup registration: {err}");
+        }
+    }
 
     if let Ok(mut guard) = state.current.lock() {
         *guard = loaded.clone();
@@ -281,7 +233,7 @@ pub fn update_settings(app: &AppHandle, incoming: UserSettings) -> Result<UserSe
 
     // Apply Windows HKCU Run startup entry
     if normalized.launch_at_startup != prev.launch_at_startup {
-        apply_launch_at_startup(normalized.launch_at_startup)?;
+        startup::apply_launch_at_startup(normalized.launch_at_startup)?;
     }
 
     // Persist atomically to JSON
@@ -316,7 +268,7 @@ mod tests {
         assert_eq!(defaults.reduced_motion_override, ReducedMotionSetting::System);
         assert_eq!(defaults.telemetry_interval_ms, 2_000);
         assert_eq!(defaults.global_shortcut, "Ctrl+Shift+V");
-        assert!(!defaults.launch_at_startup);
+        assert!(defaults.launch_at_startup);
         assert!(defaults.enabled_modules.contains(&"media".to_string()));
         assert!(normalize_settings(defaults).is_ok());
     }
