@@ -1,6 +1,6 @@
 [package]
 name = "vortex"
-version = "1.0.0"
+version = "1.0.1"
 description = "VORTEX Dynamic Island - Lightweight Windows 11 desktop companion"
 authors = ["VORTEX"]
 edition = "2021"
